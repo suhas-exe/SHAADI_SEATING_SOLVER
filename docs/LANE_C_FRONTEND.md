@@ -10,10 +10,10 @@ This file is everything lane C needs in one place. If it disagrees with [`contra
 
 ## 0. Start your Gemini session
 
-Paste, in this order:
-1. `BUILD_ABSTRACT.md`
-2. This file
-3. The line: **"I am Jenny, I own lane C."**
+No copy-pasting: everything is in the repo.
+1. `git pull`, then `git checkout -b lane-c-frontend` (or `git checkout lane-c-frontend` if it exists).
+2. Open the repo folder in your AI tool and tell it: **"Read `BUILD_ABSTRACT.md` and `docs/LANE_C_FRONTEND.md`. I am Jenny, I own lane C."**
+3. The session can open any other file in `docs/` (for example `contract.md`) when it needs more detail.
 
 Rules for the session:
 - React + Vite + TypeScript, plain SVG for the map. Libraries: `papaparse`, `qrcode`. **No router library, no UI framework, no state library.**

@@ -4,7 +4,7 @@ Build documents for **Shaadi Seating Solver** (WeMakeDevs AWS Winter hackathon).
 
 ## Start here: your lane file
 
-Each person needs **one file**. It has everything for that lane: tasks and timeline, the contract parts they touch, specs, tests, fallbacks and handoffs. Paste it into your AI session together with `BUILD_ABSTRACT.md`.
+Each person needs **one file**. It has everything for that lane: tasks and timeline, the contract parts they touch, specs, tests, fallbacks and handoffs. Pull the repo, open it in your AI tool, and point the session at `BUILD_ABSTRACT.md` and your lane file.
 
 | Lane | Person | File |
 |---|---|---|
@@ -43,7 +43,7 @@ The documents below are the full reference set that the lane files are drawn fro
 
 ## For AI coding sessions
 
-Start each session with `BUILD_ABSTRACT.md`, then your lane file, then the line "I am <name>, I own lane <A/B/C>." Requirements are referenced by ID (e.g. `FR-RSVP-3`) and tests by ID (e.g. `ST-RSVP-02`), so ask the session to cite them in commit messages and PRs.
+Open the repo in your AI tool and say: "Read `BUILD_ABSTRACT.md` and `docs/LANE_<X>_*.md`. I am <name>, I own lane <X>." Requirements are referenced by ID (e.g. `FR-RSVP-3`) and tests by ID (e.g. `ST-RSVP-02`), so ask the session to cite them in commit messages and PRs.
 
 ## Keeping the docs current
 

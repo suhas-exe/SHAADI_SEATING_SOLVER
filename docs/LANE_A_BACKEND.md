@@ -10,10 +10,10 @@ This file is everything lane A needs in one place. If it disagrees with [`contra
 
 ## 0. Start your AI session
 
-Paste, in this order:
-1. `BUILD_ABSTRACT.md`
-2. This file
-3. The line: **"I am Prateek, I own lane A."**
+No copy-pasting: everything is in the repo.
+1. `git pull`, then `git checkout -b lane-a-backend` (or `git checkout lane-a-backend` if it exists).
+2. Open the repo folder in your AI tool and tell it: **"Read `BUILD_ABSTRACT.md` and `docs/LANE_A_BACKEND.md`. I am Prateek, I own lane A."**
+3. The session can open any other file in `docs/` (for example `contract.md`) when it needs more detail.
 
 Rules for the session:
 - Windows PowerShell commands.

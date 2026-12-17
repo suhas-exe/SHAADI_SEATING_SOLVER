@@ -10,10 +10,10 @@ This file is everything lane B needs in one place. If it disagrees with [`contra
 
 ## 0. Start your AI session
 
-Paste, in this order:
-1. `BUILD_ABSTRACT.md`
-2. This file
-3. The line: **"I am Suhas, I own lane B."**
+No copy-pasting: everything is in the repo.
+1. `git pull`, then `git checkout -b lane-b-solver` (or `git checkout lane-b-solver` if it exists).
+2. Open the repo folder in your AI tool and tell it: **"Read `BUILD_ABSTRACT.md` and `docs/LANE_B_SOLVER.md`. I am Suhas, I own lane B."**
+3. The session can open any other file in `docs/` (for example `contract.md`) when it needs more detail.
 
 Rules for the session:
 - **Python 3.12, standard library only.** No numpy, no OR-Tools, **no boto3**, no environment variables inside `backend/solver/`.
