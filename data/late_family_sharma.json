@@ -1,0 +1,8 @@
+{"guests": [
+  {"guest_id": "G401", "name": "Shanti Devi Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "elderly", "wheelchair": "yes", "keep_apart_with": "", "rsvp": "late"},
+  {"guest_id": "G402", "name": "Suresh Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "adult", "wheelchair": "no", "keep_apart_with": "", "rsvp": "late"},
+  {"guest_id": "G403", "name": "Meena Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "adult", "wheelchair": "no", "keep_apart_with": "", "rsvp": "late"},
+  {"guest_id": "G404", "name": "Rohan Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "adult", "wheelchair": "no", "keep_apart_with": "", "rsvp": "late"},
+  {"guest_id": "G405", "name": "Aarav Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "child", "wheelchair": "no", "keep_apart_with": "", "rsvp": "late"},
+  {"guest_id": "G406", "name": "Diya Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "child", "wheelchair": "no", "keep_apart_with": "", "rsvp": "late"}
+]}
