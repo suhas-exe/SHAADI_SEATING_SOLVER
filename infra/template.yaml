@@ -1,0 +1,264 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Shaadi Seating Solver - HTTP API, Step Functions Express, Lambda, DynamoDB, S3
+
+Parameters:
+  AmplifyOrigin:
+    Type: String
+    Default: ""
+    Description: Amplify app URL, no trailing slash (e.g. https://main.d1abc.amplifyapp.com). Empty = localhost only.
+
+Conditions:
+  HasAmplify: !Not [!Equals [!Ref AmplifyOrigin, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 1024
+    Timeout: 29
+    CodeUri: ../backend/
+    Environment:
+      Variables:
+        WEDDINGS_TABLE: !Ref WeddingsTable
+        PLANS_TABLE: !Ref PlansTable
+        BUCKET: !Ref FilesBucket
+        ALLOWED_ORIGIN: !If [HasAmplify, !Sub "${AmplifyOrigin},http://localhost:5173", "http://localhost:5173"]
+        SOLVER_TIME_LIMIT_S: "8"
+        SOLVER_MAX_STEPS: "20000"
+
+Resources:
+  # ------------------------------------------------------------------ API
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !If [HasAmplify, [!Ref AmplifyOrigin, "http://localhost:5173"], ["http://localhost:5173"]]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  # ------------------------------------------------------------------ storage
+  WeddingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: weddingId, AttributeType: S}
+      KeySchema:
+        - {AttributeName: weddingId, KeyType: HASH}
+
+  PlansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: weddingId, AttributeType: S}
+        - {AttributeName: version, AttributeType: N}
+      KeySchema:
+        - {AttributeName: weddingId, KeyType: HASH}
+        - {AttributeName: version, KeyType: RANGE}
+
+  FilesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # ------------------------------------------------------------------ HTTP handlers
+  CreateWeddingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.create_wedding.handler
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref WeddingsTable}
+        - S3WritePolicy: {BucketName: !Ref FilesBucket}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /weddings, Method: POST}}
+
+  GetWeddingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.get_wedding.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: "/weddings/{weddingId}", Method: GET}}
+
+  GetPlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.get_plan.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref PlansTable}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: "/plan/{weddingId}", Method: GET}}
+
+  ExplainFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.explain.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref PlansTable}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: "/explain/{weddingId}/{guestId}", Method: GET}}
+
+  SeatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.seat.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref PlansTable}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: "/seat/{weddingId}", Method: GET}}
+
+  LockFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.lock.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref PlansTable}
+        - S3WritePolicy: {BucketName: !Ref FilesBucket}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /lock, Method: POST}}
+
+  # ------------------------------------------------------------------ state machine steps
+  ValidateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.validate.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref PlansTable}
+
+  # Also the direct-Lambda fallback target (abstract 8.3), so it can save too.
+  SolveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.solve.handler
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref PlansTable}
+        - S3WritePolicy: {BucketName: !Ref FilesBucket}
+
+  CheckRulesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.check_rules.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref PlansTable}
+
+  SavePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.save_plan.handler
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref WeddingsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref PlansTable}
+        - S3WritePolicy: {BucketName: !Ref FilesBucket}
+
+  # ------------------------------------------------------------------ Step Functions
+  StateMachineLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/vendedlogs/states/shaadi-seating
+      RetentionInDays: 7
+
+  SeatingStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: EXPRESS
+      DefinitionUri: statemachine.asl.json
+      DefinitionSubstitutions:
+        ValidateFn: !GetAtt ValidateFunction.Arn
+        SolveFn: !GetAtt SolveFunction.Arn
+        CheckRulesFn: !GetAtt CheckRulesFunction.Arn
+        SavePlanFn: !GetAtt SavePlanFunction.Arn
+      Logging:
+        Level: ERROR
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup: {LogGroupArn: !GetAtt StateMachineLogs.Arn}
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref ValidateFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref SolveFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref CheckRulesFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref SavePlanFunction}
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"   # these log-delivery actions don't support resource-level scoping
+
+  ApiToSfnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: apigateway.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start-sync-execution
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: states:StartSyncExecution
+                Resource: !Ref SeatingStateMachine
+
+  SolveIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationSubtype: StepFunctions-StartSyncExecution
+      CredentialsArn: !GetAtt ApiToSfnRole.Arn
+      RequestParameters:
+        StateMachineArn: !Ref SeatingStateMachine
+        Input: $request.body
+      PayloadFormatVersion: "1.0"
+      TimeoutInMillis: 30000
+
+  SolveRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /solve
+      Target: !Sub integrations/${SolveIntegration}
+
+  RsvpRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /rsvp
+      Target: !Sub integrations/${SolveIntegration}
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  BucketName:
+    Value: !Ref FilesBucket
+  StateMachineArn:
+    Value: !Ref SeatingStateMachine
