@@ -1,0 +1,256 @@
+{
+  "weddingId": "w_ab12cd",
+  "hallId": "lawn_tent",
+  "guests": [
+    {
+      "guest_id": "G001",
+      "name": "Kamla Devi Sharma",
+      "family_group": "SHARMA_1",
+      "side": "bride",
+      "age_group": "elderly",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G002",
+      "name": "Raju Verma",
+      "family_group": "VERMA_2",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "G117",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G003",
+      "name": "Rajesh Sharma",
+      "family_group": "SHARMA_1",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G004",
+      "name": "Sunita Sharma",
+      "family_group": "SHARMA_1",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G005",
+      "name": "Kavita Sharma",
+      "family_group": "SHARMA_1",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G006",
+      "name": "Vikram Sharma",
+      "family_group": "SHARMA_1",
+      "side": "bride",
+      "age_group": "child",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G007",
+      "name": "Ananya Sharma",
+      "family_group": "SHARMA_1",
+      "side": "bride",
+      "age_group": "child",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G008",
+      "name": "Meera Verma",
+      "family_group": "VERMA_2",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G009",
+      "name": "Kabir Verma",
+      "family_group": "VERMA_2",
+      "side": "groom",
+      "age_group": "child",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G010",
+      "name": "Rameshwar Prasad",
+      "family_group": "PRASAD_3",
+      "side": "bride",
+      "age_group": "elderly",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G011",
+      "name": "Devika Kapoor",
+      "family_group": "KAPOOR_4",
+      "side": "bride",
+      "age_group": "elderly",
+      "wheelchair": "yes",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G012",
+      "name": "Arjun Kapoor",
+      "family_group": "KAPOOR_4",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G013",
+      "name": "Priya Kapoor",
+      "family_group": "KAPOOR_4",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G014",
+      "name": "Neha Kapoor",
+      "family_group": "KAPOOR_4",
+      "side": "bride",
+      "age_group": "child",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G015",
+      "name": "Siddharth Gupta",
+      "family_group": "GUPTA_6",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G016",
+      "name": "Pooja Gupta",
+      "family_group": "GUPTA_6",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G017",
+      "name": "Aryan Gupta",
+      "family_group": "GUPTA_6",
+      "side": "groom",
+      "age_group": "child",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G018",
+      "name": "Indira Gupta",
+      "family_group": "GUPTA_6",
+      "side": "groom",
+      "age_group": "elderly",
+      "wheelchair": "yes",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G019",
+      "name": "Sanjay Gupta",
+      "family_group": "GUPTA_6",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G020",
+      "name": "Karan Patel",
+      "family_group": "PATEL_7",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G021",
+      "name": "Nisha Patel",
+      "family_group": "PATEL_7",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G044",
+      "name": "Amitabh Joshi",
+      "family_group": "JOSHI_8",
+      "side": "bride",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G117",
+      "name": "Mohan Verma",
+      "family_group": "VERMA_5",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "G002",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G118",
+      "name": "Rekha Verma",
+      "family_group": "VERMA_5",
+      "side": "groom",
+      "age_group": "elderly",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    },
+    {
+      "guest_id": "G210",
+      "name": "Deepak Nair",
+      "family_group": "NAIR_10",
+      "side": "groom",
+      "age_group": "adult",
+      "wheelchair": "no",
+      "keep_apart_with": "",
+      "rsvp": "yes"
+    }
+  ]
+}
