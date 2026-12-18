@@ -202,53 +202,29 @@ Start a timer when you start wiring `StartSyncExecution`. If `POST /solve` doesn
 
 ## 5. Amplify hosting
 
-### 5.1 Create the app (Thursday)
-Console → **Amplify → Create new app → GitHub** → this repo, branch `main` → tick **"My app is a monorepo"**, root `frontend`. Amplify sets `AMPLIFY_MONOREPO_APP_ROOT=frontend`.
-
-### 5.2 Build spec (`amplify.yml` at the repo root)
-```yaml
-version: 1
-applications:
-  - appRoot: frontend
-    frontend:
-      phases:
-        preBuild:
-          commands:
-            - nvm use 20 || nvm install 20
-            - npm ci
-        build:
-          commands:
-            - npm run build          # npm also runs "prebuild": copies ../data/halls into src/halls
-      artifacts:
-        baseDirectory: dist
-        files: ['**/*']
-      cache:
-        paths: ['node_modules/**/*']
-```
-
-### 5.3 Environment variables
-**App settings → Environment variables:**
-
-| Name | Value |
-|---|---|
-| `VITE_API_URL` | Stack output `ApiUrl` (no trailing slash) |
-| `VITE_USE_MOCKS` | `true` until Fri 9 PM, then `false` |
-
-Vite bakes these in at **build time**: after any change, **Redeploy this version** (8.8).
-
-### 5.4 SPA rewrite (deep links such as `/seat/w_123`)
-**Hosting → Rewrites and redirects → Add**, placed above any 404 rule:
+### 5.1 The app (as deployed, 18 Dec)
+- App `shaadi-seating` (`d22u2xny2qmsek`), branch `main`, region `ap-southeast-2`: **https://main.d22u2xny2qmsek.amplifyapp.com**
+- **Manual deploys, no Git connection.** Connecting GitHub needs a repo admin to install the Amplify GitHub app on `suhas-exe/SHAADI_SEATING_SOLVER`, and a manual-deploy app can't be switched to Git later (it would be a new app with a new URL, and a backend redeploy for CORS). So pushes to `main` do **not** redeploy the site.
+- The SPA rewrite rule (deep links such as `/seat/w_123`) is set on the app:
 
 | Source | Target | Type |
 |---|---|---|
 | `</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json)$)([^.]+$)/>` | `/index.html` | 200 (Rewrite) |
 
-### 5.5 Manual deploy fallback
-If the Amplify build stays red:
+### 5.2 Redeploy the site (after frontend changes are merged)
 ```powershell
-cd frontend; npm ci; npm run build
+git checkout main; git pull
+.\infra\deploy-frontend.ps1     # npm ci + build with the live API, zip dist, upload, publish, wait
 ```
-Then **Amplify → Deploy without Git** and drag in the `frontend\dist` folder. Remember: env vars come from `frontend\.env.production.local` in this case.
+- Needs `aws login`. Stop any running `npm run dev` first, or `npm ci` fails with `EPERM`.
+- Vite bakes `VITE_API_URL` in at **build time**, so the script passes the API URL itself (`-ApiUrl` to override). Amplify console environment variables do nothing for manual deploys.
+- Check: open the site, Load sample wedding → Solve.
+
+### 5.3 CORS
+The API only accepts browser calls from the origins in `samconfig.toml` (`AmplifyOrigin`) plus `http://localhost:5173`. If the Amplify URL ever changes, update `parameter_overrides` there, then `.\infra\build.ps1; sam deploy` (§4.3).
+
+### 5.4 `amplify.yml`
+Kept for a Git-connected app (it builds `frontend` with Node 22). The manual-deploy app above doesn't read it.
 
 ---
 
