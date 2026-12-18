@@ -1,0 +1,16 @@
+{
+  "id": "tiny_hall",
+  "name": "Tiny test hall",
+  "width": 200,
+  "height": 100,
+  "features": [
+    {"type": "heater", "x": 40, "y": 50},
+    {"type": "door", "x": 160, "y": 95},
+    {"type": "exit", "x": 5, "y": 50},
+    {"type": "stage", "x": 100, "y": 5}
+  ],
+  "tables": [
+    {"id": "T1", "x": 50, "y": 50, "seats": 4, "accessible": true},
+    {"id": "T2", "x": 150, "y": 50, "seats": 4, "accessible": false}
+  ]
+}
