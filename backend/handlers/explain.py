@@ -15,5 +15,10 @@ def handler(event):
         raise NotFound(f"Guest {guest_id} not found.")
     if guest_id not in plan["assignments"]:
         raise NotFound(f"Guest {guest_id} is not seated (RSVP no).")
+    # A guest moved by the last RSVP is explained against the plan before it, so the
+    # reasons say "Moved from T.. to make room for the .. family". Others need no extra read.
+    prev = None
+    if guest_id in plan.get("moved", []) and int(plan["version"]) > 1:
+        prev = common.get_plan_version(wedding_id, int(plan["version"]) - 1)
     hall = engine.hall(common.load_hall(wedding["hallId"]))
-    return api.explain(engine.guests(wedding["guests"]), hall, plan, guest_id)
+    return api.explain(engine.guests(wedding["guests"]), hall, plan, guest_id, prev)

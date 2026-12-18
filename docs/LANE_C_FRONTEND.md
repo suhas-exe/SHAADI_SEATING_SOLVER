@@ -119,12 +119,12 @@ frontend/src/
 These mirror [`contract.md`](contract.md). Items marked PROPOSED use the default until the team decides otherwise (Prateek will tell you).
 
 ```ts
-/** Guest as sent in request bodies: CSV column names, string values (PROPOSED, OQ-16). */
+/** Guest as sent in request bodies: CSV column names, string values (agreed, OQ-16). */
 export interface GuestRow {
   guest_id: string; name: string; family_group: string; side: string;
   age_group: string; wheelchair: string; keep_apart_with: string; rsvp: string;
 }
-/** Normalised guest from GET /weddings/{id} (PROPOSED, OQ-3). */
+/** Normalised guest from GET /weddings/{id} (agreed, OQ-3). */
 export interface Guest {
   guest_id: string; name: string; family_group: string;
   side: "bride" | "groom"; age_group: "child" | "adult" | "elderly";
@@ -137,7 +137,7 @@ export interface HallTable { id: string; x: number; y: number; seats: number; ac
 export interface Hall { id: string; name: string; width: number; height: number; features: HallFeature[]; tables: HallTable[] }
 
 export interface Score { hardBreaks: number; soft: number; familiesTogether: number }
-/** PROPOSED, OQ-1 */
+/** Agreed, OQ-1 */
 export interface Conflict {
   rule: "capacity" | "keep_apart" | "wheelchair" | "child_adult" | "rsvp_move_cap" | "infeasible_input";
   guestIds: string[]; tableId: string | null; message: string; suggestedFix: string;
@@ -150,7 +150,7 @@ export interface Plan {
 }
 
 export interface CreateWeddingResponse { weddingId: string; warnings?: { row: number; message: string }[] }
-export interface WeddingFull { weddingId: string; hallId: string; guests: Guest[] }     // PROPOSED, OQ-3
+export interface WeddingFull { weddingId: string; hallId: string; guests: Guest[] }     // agreed, OQ-3
 export interface Explain { guestId: string; tableId: string; reasons: string[] }        // strings (OQ-2)
 export type SeatResult = { name: string; tableId: string }[];
 export interface ApiErrorBody { error: string; detail?: unknown }

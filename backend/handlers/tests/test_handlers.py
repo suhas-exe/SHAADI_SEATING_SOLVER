@@ -174,6 +174,12 @@ def test_rsvp_adds_family_and_saves_new_version():
     assert all(g["guest_id"] in plan["assignments"] for g in family)
     _, wedding, _ = call(get_wedding.handler, http(path={"weddingId": wid}))
     assert len(wedding["guests"]) == 406
+    # A moved guest's explanation says where they came from and why.
+    assert plan["moved"]
+    for gid in plan["moved"]:
+        status, out, _ = call(explain.handler, http(path={"weddingId": wid, "guestId": gid}))
+        assert status == 200
+        assert any(r.startswith("Moved from ") for r in out["reasons"]), out["reasons"]
 
 
 def test_rsvp_before_solve_and_id_clash_rejected():
@@ -260,23 +266,10 @@ def test_lock_then_unlock_bumps_versions():
 
 
 # --------------------------------------------------------------------------- lane B feedback
-def test_engine_falls_back_when_solver_folder_has_no_api(tmp_path, monkeypatch):
-    import importlib
-    import sys
-
+def test_engine_uses_the_real_solver():
     from handlers import engine
 
-    (tmp_path / "solver").mkdir()
-    (tmp_path / "solver" / "__init__.py").write_text("")
-    monkeypatch.syspath_prepend(str(tmp_path))
-    for name in ("solver", "solver.api"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    try:
-        assert importlib.reload(engine).ENGINE == "placeholder"
-    finally:
-        sys.modules.pop("solver", None)
-        monkeypatch.undo()
-        importlib.reload(engine)
+    assert engine.ENGINE == "solver.api" and engine.api.__name__ == "solver.api"
 
 
 def test_bad_enum_values_are_row_errors_blank_gets_defaults():

@@ -105,15 +105,17 @@ Short records of the decisions that shape the build. Each has a status, its cont
 - ✅ No P0 work depends on Bedrock.
 - ⚠️ If cut, the write-up mentions it as future work.
 
-## ADR-009: Handlers reach the solver through one adapter, with a temporary placeholder
+## ADR-009: Handlers reach the solver through one adapter (placeholder retired)
 
 **Context.** Lane A must deploy handlers on Friday morning (A-05), before lane B's `solver.api` merges at 2 PM (B-06). Mock JSON alone would prove the deploy but not the storage, versioning and Step Functions flow.
 
 **Decision.** Every handler imports the solver from `backend/handlers/engine.py`. It uses `solver.api` when that package exists; until then it uses `handlers/placeholder_solver.py`, which has the same signatures and returns contract-shaped results from a simple capacity fill (capacity, wheelchair and keep-apart checked; no annealing, warmth or minimal-change RSVP). Once `backend/solver/` merges, the adapter switches over with no handler change; the placeholder is deleted at A-07.
 
+**Status (Fri 18 Dec).** Done. `solver.api` merged (#8), every handler runs on it, and `placeholder_solver.py` is deleted. `engine.py` now imports `solver.api` directly, with no fallback.
+
 **Consequences.**
 - ✅ The whole API (create → solve → RSVP → lock → explain → seat) works end to end on day 1, so Jenny can test against the live API early.
-- ⚠️ Placeholder plans are valid but not good. Explain reasons say "Placeholder seating" so nobody mistakes them for the real solver.
+- ⚠️ While it lived, placeholder plans were valid but not good, and explain reasons said "Placeholder seating" so nobody mistook them for the real solver.
 
 ## ADR-010: Node 22 in Amplify
 
