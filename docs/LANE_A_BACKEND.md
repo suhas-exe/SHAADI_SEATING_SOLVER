@@ -316,7 +316,7 @@ Post this list in the team chat; until a decision is made, everyone builds with 
 | OQ-9 | Throttling | Burst 20, rate 10 req/s |
 | OQ-10 | Who is seated | `yes` + `late`; `no` kept, not seated |
 | OQ-11 | Hall ids | `lawn_tent`, `banquet_hall`, `rooftop_terrace` |
-| OQ-12 | Import feedback | Header = row 1; optional `warnings[]` |
+| OQ-12 ✅ | Import feedback | Agreed: header = row 1; errors and `warnings[]` are `{row, field, message}`, wording in contract §3.3 |
 | OQ-13 | Elderly counts as "an adult of their family" | Yes |
 | OQ-14 ★ | RSVP that can't fit in 5 moves | Previous plan + `rsvp_move_cap` conflict; family not saved |
 | OQ-15 | `weddingId` format | `w_` + 8 lowercase alphanumerics |

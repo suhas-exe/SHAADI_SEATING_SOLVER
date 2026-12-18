@@ -32,7 +32,8 @@ def run(inp: dict) -> dict:
             raise BadRequest(
                 f"{len(errors)} rows have problems. Fix them and try again.", detail=errors
             )
-        new_rows = api.guests_to_rows(parsed[offset:])
+        # Pick the new guests by id, not position, so this never depends on stored rows parsing.
+        new_rows = [r for r in api.guests_to_rows(parsed) if r["guest_id"] in new_ids]
         if common.latest_plan(wedding_id) is None:
             raise NotFound("No plan yet. Click Solve.")
         rows = rows + new_rows
