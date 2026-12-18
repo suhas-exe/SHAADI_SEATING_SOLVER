@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ApiError, createSample, createWedding } from "../api/client";
-import type { GuestRow, RowError } from "../api/types";
+import type { GuestRow, RowError, UploadWarning } from "../api/types";
 import { HallMap } from "../components/HallMap";
 import {
   nonBlankRows,
@@ -41,7 +41,7 @@ export function Home({ onNavigate }: HomeProps) {
   const [busy, setBusy] = useState<"sample" | "upload" | null>(null);
   const [created, setCreated] = useState<{
     weddingId: string;
-    warnings: RowError[];
+    warnings: UploadWarning[];
   } | null>(null);
 
   const guestCount = parsedRows ? nonBlankRows(parsedRows).length : 0;
@@ -242,7 +242,8 @@ export function Home({ onNavigate }: HomeProps) {
                 <tr key={idx}>
                   <td>{w.row}</td>
                   <td>
-                    <code>{w.field}</code>
+                    {/* field can be missing until A-07; show the message anyway */}
+                    {w.field ? <code>{w.field}</code> : "—"}
                   </td>
                   <td>{w.message}</td>
                 </tr>
