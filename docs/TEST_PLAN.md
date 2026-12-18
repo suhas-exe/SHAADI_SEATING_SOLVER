@@ -137,7 +137,7 @@ Each rule test builds an assignment by hand and checks the penalty exactly.
 Use PowerShell's `Invoke-RestMethod`. In Windows PowerShell 5.1, `curl` is an alias for `Invoke-WebRequest`; use `curl.exe` if you want real curl. `Invoke-RestMethod` throws on 4xx/5xx, so read error bodies from `$_.ErrorDetails.Message`.
 
 ```powershell
-$api = "https://<api-id>.execute-api.ap-south-1.amazonaws.com"   # stack output ApiUrl
+$api = "https://<api-id>.execute-api.ap-southeast-2.amazonaws.com"   # stack output ApiUrl
 $json = "application/json"
 
 # Unwrap a Step Functions envelope (or pass a plain plan through)

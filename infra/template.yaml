@@ -5,11 +5,10 @@ Description: Shaadi Seating Solver - HTTP API, Step Functions Express, Lambda, D
 Parameters:
   AmplifyOrigin:
     Type: String
-    Default: ""
-    Description: Amplify app URL, no trailing slash (e.g. https://main.d1abc.amplifyapp.com). Empty = localhost only.
-
-Conditions:
-  HasAmplify: !Not [!Equals [!Ref AmplifyOrigin, ""]]
+    # Default = `npm run preview`, so the origin list is never empty. No !If here: SAM
+    # mangles an !If inside HttpApi CorsConfiguration and the API ends up with no CORS.
+    Default: "http://localhost:4173"
+    Description: Amplify app URL, no trailing slash (e.g. https://main.d1abc.amplifyapp.com).
 
 Globals:
   Function:
@@ -22,7 +21,7 @@ Globals:
         WEDDINGS_TABLE: !Ref WeddingsTable
         PLANS_TABLE: !Ref PlansTable
         BUCKET: !Ref FilesBucket
-        ALLOWED_ORIGIN: !If [HasAmplify, !Sub "${AmplifyOrigin},http://localhost:5173", "http://localhost:5173"]
+        ALLOWED_ORIGIN: !Sub "${AmplifyOrigin},http://localhost:5173"
         SOLVER_TIME_LIMIT_S: "8"
         SOLVER_MAX_STEPS: "20000"
 
@@ -32,13 +31,36 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: !If [HasAmplify, [!Ref AmplifyOrigin, "http://localhost:5173"], ["http://localhost:5173"]]
+        AllowOrigins: [!Ref AmplifyOrigin, "http://localhost:5173"]
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type]
         MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
+      # /solve and /rsvp call the Express state machine synchronously. They MUST live in
+      # this definition: every deploy re-imports it, and API Gateway deletes any route that
+      # is not in it (separate AWS::ApiGatewayV2::Route resources vanish on the 2nd deploy).
+      # SAM merges the Lambda routes from each function's HttpApi event into it.
+      DefinitionBody:
+        openapi: "3.0.1"
+        info: {title: shaadi-seating, version: "1.0"}
+        paths:
+          /solve:
+            post:
+              x-amazon-apigateway-integration: &startSync
+                type: aws_proxy
+                integrationSubtype: StepFunctions-StartSyncExecution
+                credentials: !GetAtt ApiToSfnRole.Arn
+                requestParameters:
+                  StateMachineArn: !Ref SeatingStateMachine
+                  Input: $request.body
+                payloadFormatVersion: "1.0"
+                connectionType: INTERNET
+                timeoutInMillis: 30000
+          /rsvp:
+            post:
+              x-amazon-apigateway-integration: *startSync
 
   # ------------------------------------------------------------------ storage
   WeddingsTable:
@@ -227,33 +249,6 @@ Resources:
               - Effect: Allow
                 Action: states:StartSyncExecution
                 Resource: !Ref SeatingStateMachine
-
-  SolveIntegration:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref HttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationSubtype: StepFunctions-StartSyncExecution
-      CredentialsArn: !GetAtt ApiToSfnRole.Arn
-      RequestParameters:
-        StateMachineArn: !Ref SeatingStateMachine
-        Input: $request.body
-      PayloadFormatVersion: "1.0"
-      TimeoutInMillis: 30000
-
-  SolveRoute:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref HttpApi
-      RouteKey: POST /solve
-      Target: !Sub integrations/${SolveIntegration}
-
-  RsvpRoute:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref HttpApi
-      RouteKey: POST /rsvp
-      Target: !Sub integrations/${SolveIntegration}
 
 Outputs:
   ApiUrl:

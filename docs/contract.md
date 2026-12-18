@@ -172,7 +172,7 @@ Why: after a refresh or a "Load sample wedding", the planner UI has only `weddin
 
 ### 3.1 Conventions
 
-- **Base URL:** the HTTP API invoke URL (stack output `ApiUrl`), set as `VITE_API_URL`. Region ap-south-1.
+- **Base URL:** the HTTP API invoke URL (stack output `ApiUrl`), set as `VITE_API_URL`. Region ap-southeast-2.
 - **Content type:** `application/json` both ways, UTF-8.
 - **Ids:** `weddingId` = `w_` + 8 lowercase alphanumerics from a cryptographic RNG (**PROPOSED, OQ-15**; the frozen example `w_ab12cd` stays valid in mocks).
 - **Path parameters** are URL-encoded by the client.
@@ -183,7 +183,7 @@ When `/solve` and `/rsvp` use the native `StartSyncExecution` integration, API G
 
 ```json
 {
-  "executionArn": "arn:aws:states:ap-south-1:...:express:...",
+  "executionArn": "arn:aws:states:ap-southeast-2:...:express:...",
   "status": "SUCCEEDED",
   "output": "{\"weddingId\":\"w_ab12cd\",\"version\":4, ...}"
 }

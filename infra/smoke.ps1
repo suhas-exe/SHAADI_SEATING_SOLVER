@@ -1,5 +1,5 @@
 # API smoke tests (docs/TEST_PLAN.md §7). Run from the repo root after a deploy:
-#   .\infra\smoke.ps1 -Api https://<api-id>.execute-api.ap-south-1.amazonaws.com [-Origin https://main.xxx.amplifyapp.com]
+#   .\infra\smoke.ps1 -Api https://<api-id>.execute-api.ap-southeast-2.amazonaws.com [-Origin https://main.xxx.amplifyapp.com]
 param(
     [Parameter(Mandatory = $true)][string]$Api,
     [string]$Origin = "http://localhost:5173",
@@ -44,7 +44,8 @@ $latest = Invoke-RestMethod "$Api/plan/$wid"
 Check "API-06" ($latest.version -eq $plan.version) "version $($latest.version)"
 $ex = Invoke-RestMethod "$Api/explain/$wid/G001"
 Check "API-07" ($ex.reasons.Count -gt 0) ($ex.reasons -join " | ")
-$seat = @(Invoke-RestMethod "$Api/seat/${wid}?name=sharma")
+# ForEach unrolls the array: Windows PowerShell 5.1 emits a JSON array as ONE object
+$seat = @(Invoke-RestMethod "$Api/seat/${wid}?name=sharma" | ForEach-Object { $_ })
 $fieldsOk = ($seat | ForEach-Object { ($_.PSObject.Properties.Name | Sort-Object) -join "," } | Select-Object -Unique) -eq "name,tableId"
 Check "API-08" ($seat.Count -gt 0 -and $seat.Count -le 10 -and $fieldsOk) "$($seat.Count) matches, fields name,tableId"
 

@@ -13,7 +13,7 @@ Structure loosely follows ISO/IEC/IEEE 29148. Every requirement has an ID. Secti
 This document states **what** the system must do, precisely enough for three developers (and their AI coding sessions) to build in parallel and for testers to verify. **How** to build it is in [`TRD.md`](TRD.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ### 1.2 Scope
-Shaadi Seating Solver is a web app that seats up to about 400 wedding guests (hard limit 600) at tables in one of 3 hall templates. It enforces hard rules (capacity, keep-apart, accessibility, child supervision), optimises soft rules (family together, warm seats for elderly guests, bride/groom sides), re-plans late RSVPs with minimal change, explains every seat, and lets guests find their table from a phone. It runs on AWS serverless services in one account in **ap-south-1**.
+Shaadi Seating Solver is a web app that seats up to about 400 wedding guests (hard limit 600) at tables in one of 3 hall templates. It enforces hard rules (capacity, keep-apart, accessibility, child supervision), optimises soft rules (family together, warm seats for elderly guests, bride/groom sides), re-plans late RSVPs with minimal change, explains every seat, and lets guests find their table from a phone. It runs on AWS serverless services in one account in **ap-southeast-2**.
 
 ### 1.3 Definitions
 
@@ -53,13 +53,13 @@ There are no accounts and no login (out of scope).
 
 ### 2.3 Operating environment
 - Browsers: current Chrome, Edge, Safari, Firefox on desktop; Chrome on Android and Safari on iOS for the seat page.
-- Backend: AWS Lambda Python 3.12 (3.11 acceptable), region ap-south-1.
+- Backend: AWS Lambda Python 3.12 (3.11 acceptable), region ap-southeast-2.
 - Developer machines: Windows with PowerShell, Python 3.12, Node 20 LTS, AWS CLI v2, AWS SAM CLI.
 
 ### 2.4 Constraints
 - C-1 The solver uses the **Python standard library only** (no numpy, no OR-Tools, no boto3 inside `backend/solver/`).
 - C-2 Only free-tier-eligible AWS services; Bedrock is optional (P2).
-- C-3 One AWS account (Prateek's), region **ap-south-1**.
+- C-3 One AWS account (Prateek's), region **ap-southeast-2**.
 - C-4 No authentication.
 - C-5 The data and API contract ([`contract.md`](contract.md)) is frozen; changes need team agreement.
 - C-6 API calls must finish within the API Gateway HTTP API limit of 30 s.

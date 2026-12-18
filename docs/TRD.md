@@ -24,7 +24,7 @@ This document says **how** each lane builds its part. Anything marked **PROPOSED
 | IaC | AWS SAM | latest CLI | `infra/template.yaml`, no `--use-container` |
 | Hosting | AWS Amplify Hosting | — | Connected to GitHub `main` |
 | AI (P2) | Amazon Bedrock | any available text model | Separate `parseRule` Lambda |
-| Region | **ap-south-1** | — | Everywhere: SAM, frontend env, console |
+| Region | **ap-southeast-2** | — | Everywhere: SAM, frontend env, console |
 
 ---
 
@@ -366,7 +366,7 @@ One private bucket (block all public access, SSE-S3). Keys: `uploads/{weddingId}
 | `WEDDINGS_TABLE`, `PLANS_TABLE`, `BUCKET` | Lambda env (SAM `Globals`) | `!Ref` to the resources |
 | `ALLOWED_ORIGIN` | Lambda env | Amplify URL (for the proxy-response CORS header) |
 | `SOLVER_TIME_LIMIT_S`, `SOLVER_MAX_STEPS` | Lambda env | `8`, `20000` (handlers pass them to the solver as arguments) |
-| `BEDROCK_MODEL_ID`, `BEDROCK_REGION` | Lambda env (P2) | any enabled text model; `ap-south-1`, or `us-east-1` as the fallback |
+| `BEDROCK_MODEL_ID`, `BEDROCK_REGION` | Lambda env (P2) | any enabled text model in `ap-southeast-2` only (the project can't call other Regions, ADR-011) |
 | `AmplifyOrigin` | SAM parameter | e.g. `https://main.d123.amplifyapp.com`, used in `CorsConfiguration` |
 
 ---

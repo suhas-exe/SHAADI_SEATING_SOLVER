@@ -1,7 +1,7 @@
 # Deployment Runbook
 
 **Owner:** Prateek (lane A) · **Others:** read sections 1, 3 and 9 · **Last updated:** 17 Dec 2026
-**Account:** Prateek's only · **Region:** `ap-south-1` everywhere · **Stack:** `shaadi-seating`
+**Account:** Prateek's only · **Region:** `ap-southeast-2` everywhere · **Stack:** `shaadi-seating`
 
 All commands are **Windows PowerShell**. Where bash differs, it's noted. Never paste AWS keys into an AI chat or commit them.
 
@@ -38,8 +38,8 @@ Console → IAM → **User groups → Create group** `shaadi-team` with `ReadOnl
 
 ### 2.4 CLI credentials
 ```powershell
-aws configure            # IAM user access key, default region ap-south-1, output json
-# or: aws configure sso
+aws configure set region ap-southeast-2
+aws login               # browser sign-in; no access keys (new AWS experience, ADR-011)
 aws sts get-caller-identity   # check: right account?
 ```
 Never commit `~/.aws/` or `.env*` files.
@@ -179,7 +179,7 @@ Run it from the repo root: `.\infra\build.ps1`. SAM may warn that `requirements.
 ```powershell
 sam deploy --guided
 ```
-Answers: stack name `shaadi-seating`; region `ap-south-1`; parameter `AmplifyOrigin` = the Amplify URL from Thursday (e.g. `https://main.d1abc.amplifyapp.com`, no trailing slash); confirm changes `Y`; allow SAM to create IAM roles `Y`; "may not have authorization defined" `Y` for each function (there's no auth, by design); save to `samconfig.toml` `Y`.
+Answers: stack name `shaadi-seating`; region `ap-southeast-2`; parameter `AmplifyOrigin` = the Amplify URL from Thursday (e.g. `https://main.d1abc.amplifyapp.com`, no trailing slash); confirm changes `Y`; allow SAM to create IAM roles `Y`; "may not have authorization defined" `Y` for each function (there's no auth, by design); save to `samconfig.toml` `Y`.
 
 `samconfig.toml` holds no secrets by default and can be committed. Check it before committing.
 
@@ -187,7 +187,7 @@ Answers: stack name `shaadi-seating`; region `ap-south-1`; parameter `AmplifyOri
 
 ```powershell
 .\infra\build.ps1; if ($?) { sam deploy }
-aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-south-1 `
+aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-southeast-2 `
   --query "Stacks[0].Outputs" --output table
 ```
 (bash: use `&&` instead of `; if ($?) {}`, and `\` instead of the backtick for line continuation.)
@@ -278,7 +278,7 @@ Then **Amplify → Deploy without Git** and drag in the `frontend\dist` folder. 
 
 ## 8. Monitoring
 
-- **Lambda logs:** `sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-south-1`
+- **Lambda logs:** `sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-southeast-2`
 - **State machine:** CloudWatch log group of `SeatingStateMachine` (level ERROR); Step Functions console → executions.
 - **Cost:** Billing → Free Tier; the budget alert email.
 
@@ -298,9 +298,9 @@ Then **Amplify → Deploy without Git** and drag in the `frontend\dist` folder. 
 ### 9.2 AWS account and permissions
 | Symptom | Fix / fallback |
 |---|---|
-| `Unable to locate credentials` | `aws configure` with an IAM user's key, or `aws configure sso` |
+| `Unable to locate credentials` or expired session | `aws login` again (sessions last 12 h, renewable for 90 days) |
 | `AccessDenied` in CloudWatch logs | Add the right SAM policy template (`DynamoDBCrudPolicy`, `StepFunctionsExecutionPolicy`, `S3CrudPolicy`); never `*` on everything |
-| Resources "not found" | Wrong region: use `ap-south-1` in SAM config, the frontend env and the console |
+| Resources "not found" | Wrong region: use `ap-southeast-2` in SAM config, the frontend env and the console |
 | Bill alert | On-demand DynamoDB; check for runaway invocations; delete the stack after judging |
 | Can't win | Student verification not done: do it on day 1 |
 
@@ -365,9 +365,9 @@ See [`RISK_REGISTER.md`](RISK_REGISTER.md) rows R-SOL-*: too slow → incrementa
 ## 10. Teardown (after judging)
 
 ```powershell
-$bucket = aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-south-1 `
+$bucket = aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-southeast-2 `
   --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text
 aws s3 rm "s3://$bucket" --recursive       # a non-empty bucket blocks stack deletion
-sam delete --stack-name shaadi-seating --region ap-south-1
+sam delete --stack-name shaadi-seating --region ap-southeast-2
 ```
 Then delete the Amplify app (console), the `suhas`/`jenny` IAM users and any access keys. Keep the budget alert.

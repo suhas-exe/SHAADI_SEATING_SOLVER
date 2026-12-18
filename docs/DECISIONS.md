@@ -99,7 +99,7 @@ Short records of the decisions that shape the build. Each has a status, its cont
 
 **Context.** "Rules in plain language" is a nice touch (P2), but model access and regional availability are uncertain.
 
-**Decision.** A separate `parseRule` Lambda calls any available Bedrock text model, asks for JSON only, validates it, and always shows the rule for confirmation. If Bedrock is unavailable in ap-south-1, call it in `us-east-1`; if it's unavailable entirely, a regex parser handles "keep X away from Y" and "keep X with Y". Built only if everything else works.
+**Decision.** A separate `parseRule` Lambda calls any available Bedrock text model, asks for JSON only, validates it, and always shows the rule for confirmation. If no model is enabled in the project Region (`ap-southeast-2`; cross-Region calls are blocked, ADR-011), a regex parser handles "keep X away from Y" and "keep X with Y". Built only if everything else works.
 
 **Consequences.**
 - ✅ No P0 work depends on Bedrock.
@@ -123,3 +123,14 @@ Short records of the decisions that shape the build. Each has a status, its cont
 
 **Consequences.**
 - ✅ Supported runtime for Vite 8 and Amplify.
+
+## ADR-011: Region ap-southeast-2 (Sydney), not ap-south-1
+
+**Context.** The abstract fixed `ap-south-1` (Mumbai). Prateek's AWS account was created with the new AWS experience on the Free plan. A project there has exactly one Region, set from the contact address (here `ap-southeast-2`), and Lambda, API Gateway and other Regional resources can't be created anywhere else. Cross-Region calls are blocked too.
+
+**Decision.** Deploy everything to `ap-southeast-2`: the SAM stack (`samconfig.toml`), the Amplify app, and Bedrock if feature 9 is reached. Teammates get console access as team members invited from AWS Settings, not as IAM users. The CLI signs in with `aws login`; no access keys.
+
+**Consequences.**
+- ✅ Deploys work. All services the stack uses (Lambda, API Gateway, Step Functions, DynamoDB, S3, CloudFormation, CloudWatch Logs, Amplify) are on the Free plan's list.
+- ⚠️ Slightly higher latency from India than Mumbai would give (about 100–150 ms more per request). Solve time is dominated by the solver, so the demo is unaffected.
+- ⚠️ Bedrock (P2) must use a model enabled in Sydney; there is no `us-east-1` fallback.

@@ -7,7 +7,7 @@ Diagrams are Mermaid; they render on GitHub and in the VS Code Markdown preview.
 
 ## 1. Overview
 
-A serverless web app in one AWS account, region **ap-south-1 (Mumbai)**:
+A serverless web app in one AWS account, region **ap-southeast-2 (Sydney)**:
 
 - **Amplify Hosting** serves the React single-page app, built from the GitHub `main` branch.
 - **API Gateway HTTP API** is the single entry point, with CORS for the Amplify URL and `http://localhost:5173`.
@@ -40,7 +40,7 @@ flowchart LR
         spa["React SPA<br/>Vite + TS, SVG hall map"]
     end
 
-    subgraph AWS["AWS account, ap-south-1"]
+    subgraph AWS["AWS account, ap-southeast-2"]
         amp["Amplify Hosting<br/>main branch"]
         api["API Gateway<br/>HTTP API + CORS"]
 
@@ -279,7 +279,7 @@ flowchart LR
     dev["Developer laptops<br/>Windows, PowerShell"] -- "git push, PR to main" --> gh[GitHub repo]
     gh -- "webhook on main" --> amp["Amplify build<br/>appRoot frontend, Node 20"]
     amp --> site["https://main.xxxx.amplifyapp.com"]
-    dev -- "infra/build.ps1, sam deploy" --> cfn["CloudFormation stack<br/>shaadi-seating, ap-south-1"]
+    dev -- "infra/build.ps1, sam deploy" --> cfn["CloudFormation stack<br/>shaadi-seating, ap-southeast-2"]
     cfn --> res["HTTP API, Step Functions, Lambdas,<br/>DynamoDB, S3, log groups"]
     site -- "VITE_API_URL" --> res
 ```
