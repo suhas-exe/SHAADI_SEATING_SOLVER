@@ -28,7 +28,7 @@ Rules for the session:
 | Deliverable | Done when |
 |---|---|
 | Repo config | `.gitattributes`, `.gitignore`, `pyproject.toml` committed on Thursday |
-| AWS account ready | Student verification (all 3), $5 budget alert, IAM users for Suhas and Jenny |
+| AWS account ready | Student verification (all 3), $5 budget alert, Suhas and Jenny invited as team members in AWS Settings |
 | Amplify app | "Hello" page live Thursday; real app on every merge to `main` |
 | SAM stack `shaadi-seating` | HTTP API + CORS, DynamoDB `Weddings` and `Plans`, S3 bucket, all Lambdas, Step Functions Express |
 | Handlers | Every route in §4 returns contract-shaped JSON and the error envelope |
@@ -338,7 +338,7 @@ Post this list in the team chat; until a decision is made, everyone builds with 
 | Float `TypeError` | `planJson` string |
 | Amplify build red | Check app root/commands/`dist`; else build locally and drag `dist` into Amplify manual deploy |
 | Calls go to `undefined/solve` | Set `VITE_API_URL`, then **redeploy** |
-| Bedrock `AccessDenied` | Call it in `us-east-1`; else the regex fallback; else cut P2 |
+| Bedrock `AccessDenied` | Enable a model in `ap-southeast-2` (no cross-Region calls); else the regex fallback; else cut P2 |
 | Backend down while recording | Jenny's `?demo=offline` (needs your A-12 file) |
 
 ---
@@ -439,4 +439,4 @@ In Windows PowerShell 5.1, `curl` is an alias for `Invoke-WebRequest`; use `curl
 4. Small PR into `main`, no AI co-author lines.
 5. You merge everyone's PRs. Shared files (`README.md`, `docs/contract.md`, root config) are only edited by you.
 
-**After judging:** `aws s3 rm s3://<bucket> --recursive`, `sam delete --stack-name shaadi-seating --region ap-southeast-2`, delete the Amplify app and the teammates' IAM users. Keep the budget alert.
+**After judging:** `aws s3 rm s3://<bucket> --recursive`, `sam delete --stack-name shaadi-seating --region ap-southeast-2`, delete the Amplify app and remove the teammates in AWS Settings. Keep the budget alert.

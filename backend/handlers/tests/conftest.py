@@ -9,7 +9,7 @@ from handlers import common
 
 @pytest.fixture
 def aws(monkeypatch):
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-southeast-2")
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     monkeypatch.setenv("WEDDINGS_TABLE", "Weddings")
@@ -40,7 +40,7 @@ def aws(monkeypatch):
         )
         boto3.client("s3").create_bucket(
             Bucket="shaadi-files",
-            CreateBucketConfiguration={"LocationConstraint": "ap-south-1"},
+            CreateBucketConfiguration={"LocationConstraint": "ap-southeast-2"},
         )
         common.reset_clients()
         yield

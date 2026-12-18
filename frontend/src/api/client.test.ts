@@ -69,7 +69,7 @@ describe("API client", () => {
 
     expect(
       unwrapEnvelope<Plan>({
-        executionArn: "arn:aws:states:ap-south-1:123:express:x",
+        executionArn: "arn:aws:states:ap-southeast-2:123:express:x",
         status: "SUCCEEDED",
         output: JSON.stringify(plan),
       }),
@@ -77,7 +77,7 @@ describe("API client", () => {
 
     expect(() =>
       unwrapEnvelope<Plan>({
-        executionArn: "arn:aws:states:ap-south-1:123:express:y",
+        executionArn: "arn:aws:states:ap-southeast-2:123:express:y",
         status: "FAILED",
         error: "InfeasibleInput",
         cause: JSON.stringify({
