@@ -53,8 +53,8 @@ A pure-Python solver (standard library only, so it runs the same on a laptop and
 - **Greedy start** in priority order: pinned guests, wheelchair users, keep-apart pairs, elderly guests to the warmest tables, families from largest to smallest, then everyone else.
 - **Simulated annealing** for at most 20,000 steps or 8 seconds, moving or swapping guests and rescoring only the two tables each step touches.
 - **Fixed random seed**, so the same input always gives the same plan.
-- **Results on the 400-guest sample** (394 attending, on the lawn-with-tent hall): **0.6 seconds** for all 20,000 steps, **0 hard breaks**, **31 of 60** families fully together. Late Sharma family of 6: **1 guest moved**, still 0 hard breaks, re-planned in under 0.1 seconds.
-- **All 3 halls:** 0.5–0.6 seconds and 0 hard breaks on each; 41 of 60 families together in the banquet hall and on the rooftop terrace, which have 452 seats to the tent's 408. Measured on a laptop (Python 3.12), median of 3 runs. Cutting to 10,000 steps still gives 0 hard breaks on every hall.
+- **Results on the 400-guest sample** (394 attending, on the lawn-with-tent hall): **under 1 second** on a laptop for all 20,000 steps, **0 hard breaks**, **31 of the 60 families with 2 or more guests** fully together. Late Sharma family of 6: **1 guest moved**, still 0 hard breaks, re-planned in under 0.1 seconds.
+- **All 3 halls:** under 1 second on a laptop and 0 hard breaks on each; 41 of the 60 families with 2 or more guests sit together in the banquet hall and on the rooftop terrace, which have 452 seats to the tent's 408. Cutting to 10,000 steps still gives 0 hard breaks on every hall.
 
 ## Challenges
 
