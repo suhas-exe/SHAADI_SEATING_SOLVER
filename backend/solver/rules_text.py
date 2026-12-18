@@ -125,10 +125,22 @@ _COMPILED = [
 ]
 
 
-def _normalise(text: str) -> str:
+# Words that join a second thing onto a name: a fragment holding one of these next to a
+# guest's name is more than one person, or more than one rule.
+_CONNECTORS = {"and", "&", "or", "nor", "not", "but", "plus", "also", "with", ";", ","}
+_TOKEN = re.compile(r"[a-z0-9']+|[;,&]")
+
+
+def _fold(text: str) -> str:
+    """Lower case, straight apostrophes, no double quotes, single spaces. Applied the
+    same way to the sentence and to guest names, so "D\u2019Souza" matches "d'souza"."""
     s = text.lower().replace("\u2019", "'").replace("\u2018", "'")
     s = re.sub(r"[\"\u201c\u201d]", "", s)
-    s = re.sub(r"\s+", " ", s).strip()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _normalise(text: str) -> str:
+    s = _fold(text)
     s = s.rstrip(".!")
     s = re.sub(r"^please,? ", "", s)
     s = re.sub(r",? please$", "", s)
@@ -145,12 +157,21 @@ class _Names:
     def __init__(self, guests: list[Guest]):
         self.by_name: dict[str, list[str]] = {}
         self.by_id: dict[str, str] = {}
-        self.names: list[tuple[str, str]] = []  # (lower name, guest id)
+        self.names: list[tuple[str, str]] = []  # (folded name, guest id)
+        self.words: set[str] = set()  # every word of every guest's name, and every id
         for g in guests:
-            low = _clean_name(g.name.lower())
+            low = _clean_name(_fold(g.name))
             self.by_name.setdefault(low, []).append(g.guest_id)
             self.by_id[g.guest_id.lower()] = g.guest_id
             self.names.append((low, g.guest_id))
+            self.words.update(_TOKEN.findall(low))
+            self.words.add(g.guest_id.lower())
+
+    def _only_one_name(self, fragment: str, name: str) -> bool:
+        """True if the words around `name` in `fragment` are plain extras ("uncle"),
+        not a connector or another guest ("and his wife", "; keep G001", "not")."""
+        rest = re.sub(r"\b" + re.escape(name) + r"\b", " ", fragment, count=1)
+        return not any(t in _CONNECTORS or t in self.words for t in _TOKEN.findall(rest))
 
     def resolve(self, fragment: str) -> str | None:
         f = _clean_name(fragment)
@@ -165,9 +186,15 @@ class _Names:
         # fragment ("uncle raju verma"). Either must point at exactly one guest.
         word = re.compile(r"\b" + re.escape(f) + r"\b")
         hits = {gid for low, gid in self.names if word.search(low)}
-        if not hits:
-            hits = {gid for low, gid in self.names if re.search(r"\b" + re.escape(low) + r"\b", f)}
-        return hits.pop() if len(hits) == 1 else None
+        if hits:
+            return hits.pop() if len(hits) == 1 else None
+        inside = [
+            (low, gid) for low, gid in self.names if re.search(r"\b" + re.escape(low) + r"\b", f)
+        ]
+        if len({gid for _, gid in inside}) != 1:
+            return None
+        low, gid = inside[0]
+        return gid if self._only_one_name(f, low) else None
 
 
 def parse_rule_text(text: str, guests: list[Guest]) -> dict | None:

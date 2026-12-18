@@ -96,6 +96,13 @@ def test_guest_ids_and_unique_parts_of_names(people):
     assert rule("Keep uncle Raju Verma away from Mohan Verma", people)["guestIds"] == ["G1", "G2"]
 
 
+def test_curly_apostrophes_match_either_way():
+    for stored, typed in [("Rohan D\u2019Souza", "D'Souza"), ("Rohan D'Souza", "D\u2019Souza")]:
+        guests = guests_from([g("G1", "DSOUZA", name=stored), g("G2", "IYER", name="Lakshmi Iyer")])
+        r = rule(f"Keep Rohan {typed} away from Lakshmi Iyer", guests)
+        assert r is not None and r["guestIds"] == ["G1", "G2"], (stored, typed)
+
+
 def test_names_containing_a_separator_word(people):
     r = rule("Keep Salman and Sons Khan and Lakshmi Iyer apart", people)
     assert r["guestIds"] == ["G7", "G8"]
@@ -110,6 +117,11 @@ def test_names_containing_a_separator_word(people):
         "Keep Raju Verma away from Somebody Else",  # not a guest
         "Seat Kamla Devi Sharma near the heater",  # a place, not a guest
         "Raju Verma likes Mohan Verma",  # not a rule
+        # More than one rule or one person: never drop the extra words silently.
+        "Keep Raju Verma away from Mohan Verma and his wife",
+        "Keep Raju Verma away from Mohan Verma; keep G4 with G8",
+        "keep raju verma with mohan verma not",
+        "Keep Raju Verma away from Mohan Verma, Lakshmi Iyer",
         "",
         "   ",
     ],
