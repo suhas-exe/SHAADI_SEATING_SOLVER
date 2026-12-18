@@ -104,3 +104,22 @@ Short records of the decisions that shape the build. Each has a status, its cont
 **Consequences.**
 - ✅ No P0 work depends on Bedrock.
 - ⚠️ If cut, the write-up mentions it as future work.
+
+## ADR-009: Handlers reach the solver through one adapter, with a temporary placeholder
+
+**Context.** Lane A must deploy handlers on Friday morning (A-05), before lane B's `solver.api` merges at 2 PM (B-06). Mock JSON alone would prove the deploy but not the storage, versioning and Step Functions flow.
+
+**Decision.** Every handler imports the solver from `backend/handlers/engine.py`. It uses `solver.api` when that package exists; until then it uses `handlers/placeholder_solver.py`, which has the same signatures and returns contract-shaped results from a simple capacity fill (capacity, wheelchair and keep-apart checked; no annealing, warmth or minimal-change RSVP). Once `backend/solver/` merges, the adapter switches over with no handler change; the placeholder is deleted at A-07.
+
+**Consequences.**
+- ✅ The whole API (create → solve → RSVP → lock → explain → seat) works end to end on day 1, so Jenny can test against the live API early.
+- ⚠️ Placeholder plans are valid but not good. Explain reasons say "Placeholder seating" so nobody mistakes them for the real solver.
+
+## ADR-010: Node 22 in Amplify
+
+**Context.** The abstract fixes Node 20, which reached end-of-life in April 2026; the frontend uses Vite 8.
+
+**Decision.** `amplify.yml` uses Node 22 LTS, as allowed by the runbook's Node note. Local machines should use Node 22 or later.
+
+**Consequences.**
+- ✅ Supported runtime for Vite 8 and Amplify.
