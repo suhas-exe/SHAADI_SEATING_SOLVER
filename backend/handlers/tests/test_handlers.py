@@ -257,3 +257,55 @@ def test_lock_then_unlock_bumps_versions():
     call(lock.handler, http({"weddingId": wid, "guestId": "G3", "tableId": "T7"}))
     plan = run_state_machine({"weddingId": wid})
     assert plan["assignments"]["G3"] == "T7" and plan["locked"] == ["G3"]
+
+
+# --------------------------------------------------------------------------- lane B feedback
+def test_engine_falls_back_when_solver_folder_has_no_api(tmp_path, monkeypatch):
+    import importlib
+    import sys
+
+    from handlers import engine
+
+    (tmp_path / "solver").mkdir()
+    (tmp_path / "solver" / "__init__.py").write_text("")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for name in ("solver", "solver.api"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    try:
+        assert importlib.reload(engine).ENGINE == "placeholder"
+    finally:
+        sys.modules.pop("solver", None)
+        monkeypatch.undo()
+        importlib.reload(engine)
+
+
+def test_bad_enum_values_are_row_errors_blank_gets_defaults():
+    rows = [
+        guest("B1", "Teen", "F", age="teen"),
+        guest("B2", "Maybe Wheels", "F", wheelchair="maybe"),
+        guest("B3", "Maybe Comes", "F", rsvp="maybe"),
+        guest("B4", "Blank", "F", age="", wheelchair="", rsvp=""),
+    ]
+    status, out, _ = call(create_wedding.handler, http({"hallId": "lawn_tent", "guests": rows}))
+    assert status == 400
+    assert {(d["row"], d["field"]) for d in out["detail"]} == {
+        (2, "age_group"),
+        (3, "wheelchair"),
+        (4, "rsvp"),
+    }
+    status, _, _ = call(create_wedding.handler, http({"hallId": "lawn_tent", "guests": rows[3:]}))
+    assert status == 200
+
+
+def test_rsvp_keep_apart_can_name_an_existing_guest():
+    wid = new_wedding(small_family())
+    run_state_machine({"weddingId": wid})
+    late = [guest("N1", "Late Rao", "NEW", rsvp="late", apart="G1"), guest("N2", "Bad", "NEW")]
+    late[1]["rsvp"] = "maybe"
+    with pytest.raises(common.BadRequest) as e:
+        validate.handler({"weddingId": wid, "guests": late})
+    assert [(d["row"], d["field"]) for d in e.value.detail] == [(3, "rsvp")]
+    out = validate.handler({"weddingId": wid, "guests": late[:1]})
+    assert out["newGuests"][0]["keep_apart_with"] == "G1"
+    plan = run_state_machine({"weddingId": wid, "guests": late[:1]})
+    assert plan["assignments"]["N1"] != plan["assignments"]["G1"]

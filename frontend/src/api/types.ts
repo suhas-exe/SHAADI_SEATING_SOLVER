@@ -85,7 +85,8 @@ export interface RowError {
 
 export interface CreateWeddingResponse {
   weddingId: string;
-  warnings?: { row: number; message: string }[];
+  /** Rows accepted with a default; same shape as RowError (agreed with lane B). */
+  warnings?: RowError[];
 }
 
 /** PROPOSED, OQ-3 */
