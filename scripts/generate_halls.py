@@ -111,7 +111,9 @@ def build(spec) -> dict:
     ]
     for e in exits:
         free = [t for t in tables if not t["accessible"]]
-        for t in sorted(free, key=lambda t: (dist(t, e), t["y"], t["x"]))[: spec["accessible_per_exit"]]:
+        for t in sorted(free, key=lambda t: (dist(t, e), t["y"], t["x"]))[
+            : spec["accessible_per_exit"]
+        ]:
             t["accessible"] = True
     free = [t for t in tables if not t["accessible"]]
     for t in sorted(free, key=lambda t: (-dist(t, stage), t["y"], t["x"]))[: spec["eights"]]:
@@ -174,12 +176,14 @@ def summary(hall: dict) -> str:
     t = hall["tables"]
     w = warmth(hall)
     acc = [x for x in t if x["accessible"]]
+    warm = sum(v >= 0.67 for v in w.values())
+    cold = sum(v <= 0.33 for v in w.values())
     return (
         f"{hall['id']}: {len(t)} tables, {sum(x['seats'] for x in t)} seats "
         f"({sum(x['seats'] == 10 for x in t)}x10 + {sum(x['seats'] == 8 for x in t)}x8); "
         f"accessible {len(acc)} tables / {sum(x['seats'] for x in acc)} seats "
         f"({', '.join(x['id'] for x in acc)}); "
-        f"warm>=0.67: {sum(v >= 0.67 for v in w.values())}, cold<=0.33: {sum(v <= 0.33 for v in w.values())}"
+        f"warm>=0.67: {warm}, cold<=0.33: {cold}"
     )
 
 

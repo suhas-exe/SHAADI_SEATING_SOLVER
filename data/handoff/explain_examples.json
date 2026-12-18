@@ -1,0 +1,78 @@
+{
+  "G001": {
+    "guestId": "G001",
+    "tableId": "T9",
+    "reasons": [
+      "Table T9 (10 seats, 10 taken)",
+      "Warm zone (warmth 0.84)",
+      "Sitting with 1 of 3 other Sharma family members",
+      "On the bride's side of the hall"
+    ]
+  },
+  "G002": {
+    "guestId": "G002",
+    "tableId": "T42",
+    "reasons": [
+      "Table T42 (8 seats, 8 taken)",
+      "Cold zone near the door (warmth 0.11)",
+      "Sitting with all 2 other Verma family members",
+      "5 tables away from Mohan Verma (keep apart)",
+      "On the groom's side of the hall"
+    ]
+  },
+  "G117": {
+    "guestId": "G117",
+    "tableId": "T8",
+    "reasons": [
+      "Table T8 (10 seats, 10 taken)",
+      "Warm zone (warmth 0.95)",
+      "Sitting with all 8 other Verma family members",
+      "5 tables away from Raju Verma (keep apart)",
+      "On the groom's side of the hall"
+    ]
+  },
+  "G122": {
+    "guestId": "G122",
+    "tableId": "T30",
+    "reasons": [
+      "Table T30 (10 seats, 10 taken)",
+      "Cold zone near the door (warmth 0.31)",
+      "Sitting with 3 of 4 other Deshpande family members",
+      "On the groom's side of the hall",
+      "Moved from T32 to make room for the Sharma family"
+    ]
+  },
+  "G401": {
+    "guestId": "G401",
+    "tableId": "T32",
+    "reasons": [
+      "Table T32 (10 seats, 10 taken)",
+      "Mild zone (warmth 0.47)",
+      "Sitting with 0 of 5 other Sharma family members",
+      "Accessible table, 1 table from the exit",
+      "On the groom's side of the hall, not the bride's"
+    ]
+  },
+  "G405": {
+    "guestId": "G405",
+    "tableId": "T11",
+    "reasons": [
+      "Table T11 (10 seats, 10 taken)",
+      "Warm zone (warmth 0.81)",
+      "Sitting with 2 of 5 other Sharma family members",
+      "Sitting with an adult from the Sharma family",
+      "On the bride's side of the hall"
+    ]
+  },
+  "G005": {
+    "guestId": "G005",
+    "tableId": "T35",
+    "reasons": [
+      "Table T35 (10 seats, 10 taken)",
+      "Cold zone near the door (warmth 0.07)",
+      "Sitting with 1 of 3 other Sharma family members",
+      "Sitting with an adult from the Sharma family",
+      "On the bride's side of the hall"
+    ]
+  }
+}
