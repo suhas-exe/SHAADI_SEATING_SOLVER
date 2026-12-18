@@ -18,16 +18,21 @@ def run(inp: dict) -> dict:
         new = inp["guests"]
         if not isinstance(new, list) or not new:
             raise BadRequest("Send the late family as a non-empty guests list.")
-        new_guests, _warnings, errors = api.parse_guests(new)
+        existing = {r["guest_id"] for r in rows}
+        new_ids = {str(r.get("guest_id") or "").strip() for r in new if isinstance(r, dict)}
+        clash = sorted(new_ids & existing)
+        if clash:
+            raise BadRequest("Guest ids already used: " + ", ".join(clash))
+        # Parse the stored rows and the late family together, so a late guest's
+        # keep_apart_with can name someone already invited; then keep only the new guests.
+        offset = len(rows)
+        parsed, _warnings, errors = api.parse_guests(rows + new)
+        errors = [{**e, "row": e["row"] - offset} for e in errors if e["row"] > offset + 1]
         if errors:
             raise BadRequest(
                 f"{len(errors)} rows have problems. Fix them and try again.", detail=errors
             )
-        new_rows = api.guests_to_rows(new_guests)
-        existing = {r["guest_id"] for r in rows}
-        clash = sorted(r["guest_id"] for r in new_rows if r["guest_id"] in existing)
-        if clash:
-            raise BadRequest("Guest ids already used: " + ", ".join(clash))
+        new_rows = api.guests_to_rows(parsed[offset:])
         if common.latest_plan(wedding_id) is None:
             raise NotFound("No plan yet. Click Solve.")
         rows = rows + new_rows

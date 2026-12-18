@@ -62,12 +62,39 @@ def parse_guests(rows: list[dict]):
                     "message": f"side must be bride or groom (got '{r['side']}')",
                 }
             )
-        age = r["age_group"].lower() or "adult"
-        if age not in ("child", "adult", "elderly"):
-            warnings.append({"row": row_no, "message": f"age_group '{age}' unknown; using adult"})
+        # Blank -> default; a non-blank value outside the allowed list is an error (as lane B).
+        age = r["age_group"].lower()
+        if not age:
+            warnings.append({"row": row_no, "message": "age_group blank; using adult"})
             age = "adult"
+        elif age not in ("child", "adult", "elderly"):
+            errors.append(
+                {
+                    "row": row_no,
+                    "field": "age_group",
+                    "message": (
+                        f"age_group must be child, adult or elderly (got '{r['age_group']}')"
+                    ),
+                }
+            )
         wc = r["wheelchair"].lower()
+        if wc and wc not in _YES | _NO:
+            errors.append(
+                {
+                    "row": row_no,
+                    "field": "wheelchair",
+                    "message": f"wheelchair must be yes or no (got '{r['wheelchair']}')",
+                }
+            )
         rsvp = r["rsvp"].lower() or "yes"
+        if rsvp not in ("yes", "no", "late"):
+            errors.append(
+                {
+                    "row": row_no,
+                    "field": "rsvp",
+                    "message": f"rsvp must be yes, no or late (got '{r['rsvp']}')",
+                }
+            )
         guests.append(
             {
                 "guest_id": gid,

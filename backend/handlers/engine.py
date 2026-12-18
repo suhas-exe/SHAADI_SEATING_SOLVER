@@ -11,7 +11,9 @@ import logging
 logger = logging.getLogger()
 
 try:
-    from solver import api  # noqa: F401  (re-exported)
+    # `import solver.api` (not `from solver import api`): with a solver/ folder but no api.py,
+    # the `from` form raises ImportError and would skip the fallback below.
+    import solver.api as api  # noqa: F401  (re-exported)
 
     ENGINE = "solver.api"
 except ModuleNotFoundError as e:  # only "solver isn't there yet", never a bug inside it
