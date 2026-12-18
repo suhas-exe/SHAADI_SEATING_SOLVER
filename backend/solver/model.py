@@ -114,7 +114,10 @@ def parse_guests(rows: list[dict]) -> tuple[list[Guest], list[dict], list[dict]]
 
         side_raw = _cell(raw, "side")
         side = side_raw.lower()
-        if side not in SIDES:
+        if not side:
+            errors.append(_issue(row, "side", "side is required"))
+            bad = True
+        elif side not in SIDES:
             errors.append(_issue(row, "side", f"side must be bride or groom (got '{side_raw}')"))
             bad = True
 

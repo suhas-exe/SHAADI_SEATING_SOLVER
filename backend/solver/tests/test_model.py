@@ -140,7 +140,7 @@ def test_ut_imp_09_rsvp_no_kept_but_not_seated():
         ({"guest_id": "  "}, "guest_id", "guest_id is required"),
         ({"name": ""}, "name", "name is required"),
         ({"side": "B"}, "side", "side must be bride or groom (got 'B')"),
-        ({"side": ""}, "side", "side must be bride or groom (got '')"),
+        ({"side": " "}, "side", "side is required"),
         (
             {"age_group": "teen"},
             "age_group",
