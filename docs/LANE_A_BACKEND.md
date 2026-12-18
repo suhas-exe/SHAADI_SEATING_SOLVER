@@ -19,7 +19,7 @@ Rules for the session:
 - Windows PowerShell commands.
 - Commit at each checkpoint on `lane-a-backend`; open a PR into `main`.
 - **No `Co-Authored-By: Claude`**, no AI co-author line and no "Generated with" line in commits or PRs.
-- No auth, no extra frameworks, free tier only, region **ap-south-1**.
+- No auth, no extra frameworks, free tier only, region **ap-southeast-2**.
 
 ---
 
@@ -67,7 +67,7 @@ Rules for the session:
 1. All 3 people: **AWS Builder Center student verification**, before any code. No verification, no prize.
 2. Billing → Budgets → monthly cost budget **$5**, alerts at 50% and 100%. Turn on Free Tier usage alerts.
 3. IAM → user group `shaadi-team` with `ReadOnlyAccess` + `CloudWatchLogsReadOnlyAccess` → users `suhas`, `jenny` with console access and MFA. Only you deploy.
-4. `aws configure` (region `ap-south-1`, output `json`), then `aws sts get-caller-identity`.
+4. `aws configure set region ap-southeast-2`, `aws login` (browser sign-in, no access keys), then `aws sts get-caller-identity`.
 
 ### 3.2 Local tools
 ```powershell
@@ -290,10 +290,10 @@ Copy-Item data\halls\*.json backend\handlers\_data\halls\
 sam build -t infra\template.yaml        # never --use-container
 ```
 ```powershell
-.\infra\build.ps1; if ($?) { sam deploy --guided }   # first time: stack shaadi-seating, ap-south-1, AmplifyOrigin=<url>
+.\infra\build.ps1; if ($?) { sam deploy --guided }   # first time: stack shaadi-seating, ap-southeast-2, AmplifyOrigin=<url>
 .\infra\build.ps1; if ($?) { sam deploy }            # after that
-aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-south-1 --query "Stacks[0].Outputs" --output table
-sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-south-1
+aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-southeast-2 --query "Stacks[0].Outputs" --output table
+sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-southeast-2
 ```
 (bash: `&&` instead of `; if ($?) {}`.) The "requirements.txt not found" warning is expected.
 
@@ -367,7 +367,7 @@ Post this list in the team chat; until a decision is made, everyone builds with 
 
 ### API smoke script (PowerShell)
 ```powershell
-$api = "https://<api-id>.execute-api.ap-south-1.amazonaws.com"
+$api = "https://<api-id>.execute-api.ap-southeast-2.amazonaws.com"
 $json = "application/json"
 function Get-Plan($r) { if ($r.status) { if ($r.status -ne "SUCCEEDED") { throw $r.cause }; $r.output | ConvertFrom-Json } else { $r } }
 
@@ -439,4 +439,4 @@ In Windows PowerShell 5.1, `curl` is an alias for `Invoke-WebRequest`; use `curl
 4. Small PR into `main`, no AI co-author lines.
 5. You merge everyone's PRs. Shared files (`README.md`, `docs/contract.md`, root config) are only edited by you.
 
-**After judging:** `aws s3 rm s3://<bucket> --recursive`, `sam delete --stack-name shaadi-seating --region ap-south-1`, delete the Amplify app and the teammates' IAM users. Keep the budget alert.
+**After judging:** `aws s3 rm s3://<bucket> --recursive`, `sam delete --stack-name shaadi-seating --region ap-southeast-2`, delete the Amplify app and the teammates' IAM users. Keep the budget alert.

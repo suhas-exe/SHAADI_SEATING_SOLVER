@@ -39,7 +39,7 @@ Pull the repo and point your Claude or Gemini coding session at this file and yo
 
 - Team of 3, about 2.5 days: Prateek (backend and AWS, lead), Suhas (solver), Jenny (frontend). Confirmed by Prateek on 17 Dec.
 - Frontend: React + Vite + TypeScript. Backend: Python 3.12 Lambdas.
-- All three have AWS set up. **The team deploys to one AWS account only: Prateek's.** Suhas and Jenny get IAM users in that account if they need console or deploy access. Region **ap-south-1 (Mumbai)**. Bedrock is optional (feature 9).
+- All three have AWS set up. **The team deploys to one AWS account only: Prateek's.** Suhas and Jenny are invited as team members in AWS Settings if they need console access. Region **ap-southeast-2 (Sydney)**: the account uses the new AWS experience, which allows one Region only (docs/DECISIONS.md ADR-011). Bedrock is optional (feature 9).
 - Hall comes from **3 JSON templates**, not drawn by the user.
 - Tables of 8 and 10 seats.
 - Test data: a **generated 400-guest sample list** with Indian names.
@@ -213,7 +213,7 @@ Check this list whenever something fails.
 |---|---|---|
 | No credentials configured | `Unable to locate credentials` | `aws configure` with an IAM user's access key (never commit keys); or use `aws configure sso` |
 | IAM role missing permissions | `AccessDenied` in CloudWatch logs | Use SAM policy templates (`DynamoDBCrudPolicy`, `StepFunctionsExecutionPolicy`, `S3CrudPolicy`); never `*` on everything |
-| Wrong region | Resources "not found" | Use `ap-south-1` everywhere: SAM config, the frontend env and the console |
+| Wrong region | Resources "not found" | Use `ap-southeast-2` everywhere: SAM config, the frontend env and the console |
 | Unexpected cost | Bill alert | Set a $5 budget alert on day 1; on-demand DynamoDB; delete the stack after judging |
 | Student verification not done | Can't win | Do it on day 1, before any code |
 

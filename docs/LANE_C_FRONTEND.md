@@ -93,7 +93,7 @@ Load them with `import.meta.glob("./halls/*.json", { eager: true })`. Until Suha
 
 `.env.local` (not committed):
 ```
-VITE_API_URL=https://<api-id>.execute-api.ap-south-1.amazonaws.com
+VITE_API_URL=https://<api-id>.execute-api.ap-southeast-2.amazonaws.com
 VITE_USE_MOCKS=true
 ```
 

@@ -41,7 +41,7 @@ Shaadi Seating Solver turns a guest list and a hall layout into a seating plan t
 | **AWS Lambda (Python 3.12)** | Each workflow step, plus fast reads: plan, explain, seat lookup, lock |
 | **Amazon DynamoDB** | Weddings and versioned plans (every solve, RSVP and lock is a new version) |
 | **Amazon S3** | Archived uploads and plan exports |
-| **AWS SAM** | Everything above as infrastructure as code, in one region (ap-south-1) |
+| **AWS SAM** | Everything above as infrastructure as code, in one region (ap-southeast-2) |
 
 The CheckRules step re-scores every plan from scratch before it's saved, so a plan with a broken hard rule can never be saved without its conflicts and suggested fixes. [TBD: if the direct-Lambda fallback was used, describe the deployed path honestly.]
 

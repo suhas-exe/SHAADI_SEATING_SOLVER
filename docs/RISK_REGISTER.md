@@ -35,7 +35,7 @@ Every breakage point in section 8 of [`BUILD_ABSTRACT.md`](../BUILD_ABSTRACT.md)
 |---|---|---|---|---|---|---|
 | R-AWS-01 | No credentials: `Unable to locate credentials` | M | M | A | `aws configure` with an IAM user's key; never commit keys | `aws configure sso` |
 | R-AWS-02 | IAM role missing permissions: `AccessDenied` in logs | H | M | A | SAM policy templates per function ([`ARCHITECTURE.md` §8](ARCHITECTURE.md#8-security-and-iam)); never `*` on everything | Add the missing template and redeploy |
-| R-AWS-03 | Wrong region: resources "not found" | M | M | All | `ap-south-1` in SAM config, frontend env and console | — |
+| R-AWS-03 | Wrong region: resources "not found" | M | M | All | `ap-southeast-2` in SAM config, frontend env and console | — |
 | R-AWS-04 | Unexpected cost: bill alert | L | M | A | $5 budget alert on day 1; on-demand DynamoDB; throttling | Delete the stack after judging |
 | R-AWS-05 | Student verification not done: can't win | M | H | All | Do it on day 1, before any code | — (no fallback) |
 
