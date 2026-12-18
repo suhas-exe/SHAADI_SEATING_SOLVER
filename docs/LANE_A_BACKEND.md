@@ -290,7 +290,7 @@ Copy-Item data\halls\*.json backend\handlers\_data\halls\
 sam build -t infra\template.yaml        # never --use-container
 ```
 ```powershell
-.\infra\build.ps1; if ($?) { sam deploy --guided }   # first time: stack shaadi-seating, ap-southeast-2, AmplifyOrigin=<url>
+.\infra\build.ps1; if ($?) { sam deploy }   # settings in samconfig.toml (stack, ap-southeast-2, AmplifyOrigin); never --guided
 .\infra\build.ps1; if ($?) { sam deploy }            # after that
 aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-southeast-2 --query "Stacks[0].Outputs" --output table
 sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-southeast-2
