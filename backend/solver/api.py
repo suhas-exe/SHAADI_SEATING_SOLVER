@@ -16,6 +16,7 @@ import time
 
 from . import explain as _explain
 from . import rsvp as _rsvp
+from . import rules_text as _rules_text
 from .anneal import anneal
 from .conflicts import Seating, plan_conflicts
 from .feasibility import precheck as _precheck
@@ -145,5 +146,6 @@ def explain(
 
 
 def parse_rule_text(text: str, guests: list[Guest]) -> dict | None:
-    """P2 (B-11): plain-language rule parser. Not built yet."""
-    return None
+    """{"type": "keep_apart" | "keep_together", "guestIds": [a, b], "text": text}, or None
+    if the sentence isn't understood or a name doesn't match exactly one guest (B-11)."""
+    return _rules_text.parse_rule_text(text, guests)
