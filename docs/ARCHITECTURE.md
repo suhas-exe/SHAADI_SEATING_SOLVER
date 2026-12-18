@@ -286,7 +286,7 @@ flowchart LR
 
 - **Frontend** deploys automatically on every merge to `main`. Fallback: run `npm run build` locally and drag the `dist` folder into an Amplify manual deploy.
 - **Backend** deploys manually by lane A with SAM from a laptop. Fallback: `aws cloudformation package/deploy`, or console-created Lambdas for the demo.
-- One stack, one account (Prateek's). Suhas and Jenny get IAM users if they need console or deploy access.
+- One stack, one account (Prateek's). Suhas and Jenny are invited as team members in AWS Settings if they need console access; only Prateek deploys.
 
 ## 8. Security and IAM
 

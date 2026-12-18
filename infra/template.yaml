@@ -41,14 +41,15 @@ Resources:
       # /solve and /rsvp call the Express state machine synchronously. They MUST live in
       # this definition: every deploy re-imports it, and API Gateway deletes any route that
       # is not in it (separate AWS::ApiGatewayV2::Route resources vanish on the 2nd deploy).
-      # SAM merges the Lambda routes from each function's HttpApi event into it.
+      # SAM merges the Lambda routes from each function's HttpApi event into it. The
+      # integration is repeated, not a YAML alias: CloudFormation rejects aliases on direct upload.
       DefinitionBody:
         openapi: "3.0.1"
         info: {title: shaadi-seating, version: "1.0"}
         paths:
           /solve:
             post:
-              x-amazon-apigateway-integration: &startSync
+              x-amazon-apigateway-integration:
                 type: aws_proxy
                 integrationSubtype: StepFunctions-StartSyncExecution
                 credentials: !GetAtt ApiToSfnRole.Arn
@@ -60,7 +61,16 @@ Resources:
                 timeoutInMillis: 30000
           /rsvp:
             post:
-              x-amazon-apigateway-integration: *startSync
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                integrationSubtype: StepFunctions-StartSyncExecution
+                credentials: !GetAtt ApiToSfnRole.Arn
+                requestParameters:
+                  StateMachineArn: !Ref SeatingStateMachine
+                  Input: $request.body
+                payloadFormatVersion: "1.0"
+                connectionType: INTERNET
+                timeoutInMillis: 30000
 
   # ------------------------------------------------------------------ storage
   WeddingsTable:

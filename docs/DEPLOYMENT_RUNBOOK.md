@@ -13,7 +13,7 @@ All commands are **Windows PowerShell**. Where bash differs, it's noted. Never p
 |---|---|---|---|
 | 1 | Thu, before any code | AWS Builder Center student verification (all 3 people) | 2.1 |
 | 2 | Thu | $5 budget alert | 2.2 |
-| 3 | Thu | IAM users for Suhas and Jenny | 2.3 |
+| 3 | Thu | Invite Suhas and Jenny as team members | 2.3 |
 | 4 | Thu | Local tools on each laptop | 3 |
 | 5 | Thu | Amplify "hello" page live → note the Amplify URL | 5 |
 | 6 | Fri morning | SAM skeleton deployed (handlers return mock data) | 4 |
@@ -33,8 +33,8 @@ Each person completes AWS Builder Center student verification **before writing c
 ### 2.2 Budget alert
 Console → **Billing and Cost Management → Budgets → Create budget → Monthly cost budget**, amount **$5**, alerts at 50% and 100% of actual cost to Prateek's email. Also turn on **Free Tier usage alerts** in Billing preferences.
 
-### 2.3 IAM users for teammates
-Console → IAM → **User groups → Create group** `shaadi-team` with `ReadOnlyAccess` and `CloudWatchLogsReadOnlyAccess`. Create users `suhas` and `jenny` with console access and **MFA**, add them to the group. Only Prateek deploys. If someone must deploy, give them temporary access keys and delete the keys after the hackathon.
+### 2.3 Team members (new AWS experience, ADR-011)
+Teammates are not IAM users. In **AWS Settings (settings.aws.com) → Team members → Invite**, invite Suhas and Jenny by email. AWS manages their permissions; don't attach IAM roles to them. Only Prateek deploys.
 
 ### 2.4 CLI credentials
 ```powershell
@@ -174,14 +174,14 @@ sam build -t infra\template.yaml        # never --use-container
 ```
 Run it from the repo root: `.\infra\build.ps1`. SAM may warn that `requirements.txt` is missing. That's expected: the solver has no dependencies and `boto3` is in the Lambda runtime.
 
-### 4.3 First deploy
+### 4.3 Deploy
+
+`samconfig.toml` is committed (stack `shaadi-seating`, region `ap-southeast-2`, `AmplifyOrigin`), so don't run `--guided`: it would overwrite that file.
 
 ```powershell
-sam deploy --guided
+.\infra\build.ps1; if ($?) { sam deploy }
 ```
-Answers: stack name `shaadi-seating`; region `ap-southeast-2`; parameter `AmplifyOrigin` = the Amplify URL from Thursday (e.g. `https://main.d1abc.amplifyapp.com`, no trailing slash); confirm changes `Y`; allow SAM to create IAM roles `Y`; "may not have authorization defined" `Y` for each function (there's no auth, by design); save to `samconfig.toml` `Y`.
-
-`samconfig.toml` holds no secrets by default and can be committed. Check it before committing.
+It shows the change set and asks to confirm. To change the allowed site, edit `parameter_overrides` in `samconfig.toml`, e.g. `"AmplifyOrigin=https://main.d1abc.amplifyapp.com"` (no trailing slash). Always set it there: on updates SAM reuses a parameter's previous value, not the template default.
 
 ### 4.4 Later deploys and outputs
 
@@ -357,7 +357,7 @@ See [`RISK_REGISTER.md`](RISK_REGISTER.md) rows R-SOL-*: too slow → incrementa
 ### 9.9 Bedrock (P2)
 | Symptom | Fix / fallback |
 |---|---|
-| `AccessDeniedException` / model not found | Request model access in the console, or call Bedrock in `us-east-1` from the Lambda; fallback: regex parser for "keep X away from Y" / "keep X with Y" |
+| `AccessDeniedException` / model not found | Enable a model in `ap-southeast-2` (no cross-Region calls, ADR-011); fallback: regex parser for "keep X away from Y" / "keep X with Y" |
 | Bad JSON from the model | Ask for JSON only, validate against the rule schema, always show the rule for confirmation |
 
 ---
@@ -370,4 +370,4 @@ $bucket = aws cloudformation describe-stacks --stack-name shaadi-seating --regio
 aws s3 rm "s3://$bucket" --recursive       # a non-empty bucket blocks stack deletion
 sam delete --stack-name shaadi-seating --region ap-southeast-2
 ```
-Then delete the Amplify app (console), the `suhas`/`jenny` IAM users and any access keys. Keep the budget alert.
+Then delete the Amplify app (console) and remove Suhas and Jenny as team members in AWS Settings. Keep the budget alert.

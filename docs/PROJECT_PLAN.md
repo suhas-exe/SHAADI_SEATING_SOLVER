@@ -23,7 +23,7 @@ IDs are referenced in PR titles, e.g. `B-04: incremental scoring`. "Needs" = dep
 
 | ID | Task | Needs | When | Priority |
 |---|---|---|---|---|
-| A-01 | Student verification (all 3), $5 budget alert, IAM users | — | Thu | P0 |
+| A-01 | Student verification (all 3), $5 budget alert, teammates invited in AWS Settings | — | Thu | P0 |
 | A-02 | Repo: `.gitattributes`, `.gitignore`, `pyproject.toml` (Black/Ruff/pytest), root ESLint/Prettier note, `docs/` | — | Thu | P0 |
 | A-03 | Agree open questions OQ-1…16 in chat; update `contract.md` | A-02 | Thu | P0 |
 | A-04 | Amplify app on `main` with a "hello" page; note the URL | C-01 | Thu | P0 |

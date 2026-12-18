@@ -211,7 +211,7 @@ Check this list whenever something fails.
 ### 8.2 AWS account and permissions
 | What breaks | Symptom | Fallback / fix |
 |---|---|---|
-| No credentials configured | `Unable to locate credentials` | `aws configure` with an IAM user's access key (never commit keys); or use `aws configure sso` |
+| No credentials configured | `Unable to locate credentials` | `aws login` (browser sign-in, no access keys; sessions last 12 h, renewable for 90 days) |
 | IAM role missing permissions | `AccessDenied` in CloudWatch logs | Use SAM policy templates (`DynamoDBCrudPolicy`, `StepFunctionsExecutionPolicy`, `S3CrudPolicy`); never `*` on everything |
 | Wrong region | Resources "not found" | Use `ap-southeast-2` everywhere: SAM config, the frontend env and the console |
 | Unexpected cost | Bill alert | Set a $5 budget alert on day 1; on-demand DynamoDB; delete the stack after judging |
@@ -277,7 +277,7 @@ Check this list whenever something fails.
 ### 8.9 Bedrock (P2 only)
 | What breaks | Symptom | Fallback / fix |
 |---|---|---|
-| Model access not enabled or not in the region | `AccessDeniedException` / model not found | Request model access in the console, or call Bedrock in `us-east-1` from the Lambda. **Fallback:** a regex parser for "keep X away from Y" and "keep X with Y" |
+| Model access not enabled or not in the region | `AccessDeniedException` / model not found | Enable a model in `ap-southeast-2` (cross-Region calls are blocked, ADR-011). **Fallback:** a regex parser for "keep X away from Y" and "keep X with Y" |
 | Model returns bad JSON | Parse error | Ask for JSON only, validate against the rule schema, and always show the rule for confirmation |
 
 ### 8.10 Demo and submission
@@ -290,7 +290,7 @@ Check this list whenever something fails.
 ### 8.11 Team of 3 working in parallel
 | What breaks | Symptom | Fallback / fix |
 |---|---|---|
-| Three different AWS accounts | Frontend points at a backend nobody else can see; double cost | One account (Prateek's) for the deployed stack. Others use IAM users there, or work locally against mocks |
+| Three different AWS accounts | Frontend points at a backend nobody else can see; double cost | One account (Prateek's) for the deployed stack. Others are invited as team members in AWS Settings, or work locally against mocks |
 | Frontend blocked waiting for the API | Jenny idle until Friday night | Jenny builds against `frontend/src/mocks/*.json` (sample plan, explain and seat responses that match section 6) with a `VITE_USE_MOCKS=true` switch |
 | Solver blocked waiting for Lambda | Suhas can't test | The solver is pure Python with a CLI and unit tests; it never imports boto3. Prateek's handlers just call `solver.solve(...)` |
 | Contract drift (someone renames a field) | Integration breaks Friday night | Sections 5 and 6 are frozen. Any change is agreed in the team chat first, then made in this file and in `docs/contract.md` in the same PR |
@@ -316,7 +316,7 @@ Check this list whenever something fails.
 
 | When | Lane A (Prateek) | Lane B (Suhas) | Lane C (Jenny) |
 |---|---|---|---|
-| Thu evening | Repo, `.gitattributes`, lint configs, `docs/contract.md` from sections 5–6; budget alert; Amplify "hello" page live; IAM users for teammates | `generate_sample.py` → `data/sample_wedding.csv`; 3 hall templates | Vite app; mock JSON files from section 6; static SVG hall map from a template |
+| Thu evening | Repo, `.gitattributes`, lint configs, `docs/contract.md` from sections 5–6; budget alert; Amplify "hello" page live; invite teammates as team members in AWS Settings | `generate_sample.py` → `data/sample_wedding.csv`; 3 hall templates | Vite app; mock JSON files from section 6; static SVG hall map from a template |
 | Fri morning | SAM skeleton: HTTP API + CORS, DynamoDB, S3, handlers returning mock data; deployed | Scoring + greedy + annealing + unit tests; CLI under 10 s, 0 hard breaks | Upload/sample screen, warmth colours, score card, guest panel (on mocks) |
 | **Fri 2 PM checkpoint** | Suhas's solver wired into the `solve` Lambda; `curl POST /solve` returns a real plan | Merge solver PR | Share the Amplify preview |
 | Fri afternoon | Step Functions Express (Validate → Solve → CheckRules → Save); fallback 8.3 if it takes over 1 hour | Explain, late RSVP with max 5 moves, conflicts + suggested fixes | Late RSVP form, moved banner and highlight, conflict messages (on mocks) |
