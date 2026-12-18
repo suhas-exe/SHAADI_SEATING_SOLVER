@@ -36,7 +36,8 @@ def load_hall(path_or_dict):
 
 
 def parse_guests(rows: list[dict]):
-    guests, warnings, errors, seen = [], [], [], set()
+    # Messages match lane B's importer word for word (contract.md, OQ-12).
+    guests, warnings, errors, seen, row_nos = [], [], [], set(), []
     for i, raw in enumerate(rows):
         row_no = i + 2  # header is row 1 (OQ-12)
         if not isinstance(raw, dict):
@@ -54,7 +55,9 @@ def parse_guests(rows: list[dict]):
         if not r["name"]:
             errors.append({"row": row_no, "field": "name", "message": "name is required"})
         side = r["side"].lower()
-        if side not in ("bride", "groom"):
+        if not side:
+            errors.append({"row": row_no, "field": "side", "message": "side is required"})
+        elif side not in ("bride", "groom"):
             errors.append(
                 {
                     "row": row_no,
@@ -65,7 +68,9 @@ def parse_guests(rows: list[dict]):
         # Blank -> default; a non-blank value outside the allowed list is an error (as lane B).
         age = r["age_group"].lower()
         if not age:
-            warnings.append({"row": row_no, "message": "age_group blank; using adult"})
+            warnings.append(
+                {"row": row_no, "field": "age_group", "message": "age_group is blank; using adult"}
+            )
             age = "adult"
         elif age not in ("child", "adult", "elderly"):
             errors.append(
@@ -95,6 +100,7 @@ def parse_guests(rows: list[dict]):
                     "message": f"rsvp must be yes, no or late (got '{r['rsvp']}')",
                 }
             )
+        row_nos.append(row_no)
         guests.append(
             {
                 "guest_id": gid,
@@ -108,15 +114,17 @@ def parse_guests(rows: list[dict]):
             }
         )
     ids = {g["guest_id"] for g in guests}
-    for idx, g in enumerate(guests):
+    for row_no, g in zip(row_nos, guests, strict=True):
         kept = []
         for other in filter(None, (s.strip() for s in g["keep_apart_with"].split(";"))):
-            if other in ids:
-                kept.append(other)
+            if other == g["guest_id"]:
+                msg = f"keep_apart_with {other} is the guest themself; ignored"
+            elif other not in ids:
+                msg = f"keep_apart_with {other} not found; ignored"
             else:
-                warnings.append(
-                    {"row": idx + 2, "message": f"keep_apart_with {other} not found; ignored"}
-                )
+                kept.append(other)
+                continue
+            warnings.append({"row": row_no, "field": "keep_apart_with", "message": msg})
         g["keep_apart_with"] = ";".join(kept)
     return guests, warnings, errors
 

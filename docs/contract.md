@@ -1,6 +1,6 @@
 # Data and API contract
 
-**Status:** FROZEN (sections 5 and 6 of [`BUILD_ABSTRACT.md`](../BUILD_ABSTRACT.md)) · **Owner:** Prateek (lane A) · **Last updated:** 17 Dec 2026
+**Status:** FROZEN (sections 5 and 6 of [`BUILD_ABSTRACT.md`](../BUILD_ABSTRACT.md)) · **Owner:** Prateek (lane A) · **Last updated:** 18 Dec 2026
 
 All three lanes build to this file. The solver's output (lane B), the handlers (lane A), and the frontend types and mocks (lane C) must match it field for field.
 
@@ -48,7 +48,7 @@ G002,Raju Verma,VERMA_2,groom,adult,no,G117,yes
 - **Enums:** a blank value gets the default above; a **non-blank** value outside the allowed list is a row error naming the row and field, e.g. `age_group must be child, adult or elderly (got 'teen')`. It is never silently defaulted. Uploads with such rows get a 400.
 - **Encoding:** strip the BOM; decode `utf-8-sig`, fall back to `cp1252`. The browser parses with PapaParse.
 - **Header:** missing columns → error listing all of them; unknown columns are ignored.
-- **Row numbers:** the header is row 1, so the first guest is row 2. **PROPOSED (OQ-12).**
+- **Row numbers:** the header is row 1, so the first guest is row 2 (OQ-12, agreed).
 - **Guest objects in the API (PROPOSED, OQ-16):** JSON objects whose keys are the CSV column names and whose values are strings, exactly as PapaParse produces them. The server normalises. Example: `{"guest_id":"G001","name":"Kamla Devi Sharma","family_group":"SHARMA_1","side":"bride","age_group":"elderly","wheelchair":"no","keep_apart_with":"","rsvp":"yes"}`.
 
 ### Frozen: hall template JSON
@@ -207,7 +207,7 @@ Request (upload):
 {"hallId": "lawn_tent", "guests": [{"guest_id": "G001", "name": "Kamla Devi Sharma", "family_group": "SHARMA_1", "side": "bride", "age_group": "elderly", "wheelchair": "no", "keep_apart_with": "", "rsvp": "yes"}]}
 ```
 Request (sample): `{"hallId": "lawn_tent", "sample": true}`
-200: `{"weddingId": "w_ab12cd"}`. **PROPOSED (OQ-12):** an optional `"warnings": [{"row": 14, "message": "keep_apart_with G999 not found; ignored"}]`.
+200: `{"weddingId": "w_ab12cd"}`, plus `"warnings"` when any row was accepted with a default (OQ-12, agreed): `"warnings": [{"row": 14, "field": "keep_apart_with", "message": "keep_apart_with G999 not found; ignored"}]`. Warnings have the same `{row, field, message}` shape as errors. The handler passes the importer's list through unchanged and leaves the key out when the list is empty.
 400 (bad rows):
 ```json
 {"error": "3 rows have problems. Fix them and upload again.",
@@ -215,6 +215,24 @@ Request (sample): `{"hallId": "lawn_tent", "sample": true}`
             {"row": 52, "field": "guest_id", "message": "duplicate guest_id G051"},
             {"row": 90, "field": "name", "message": "name is required"}]}
 ```
+
+**Import messages (OQ-12, agreed by A, B and C).** The importer (lane B), the placeholder (lane A) and the browser pre-check (lane C) use this wording exactly. `G051`, `G999`, `G001` and the values in quotes are filled in from the row.
+
+| Kind | `field` | `message` |
+|---|---|---|
+| error | `guest_id` | `guest_id is required` |
+| error | `guest_id` | `duplicate guest_id G051` |
+| error | `name` | `name is required` |
+| error | `side` | `side is required` |
+| error | `side` | `side must be bride or groom (got 'B')` |
+| error | `age_group` | `age_group must be child, adult or elderly (got 'teen')` |
+| error | `wheelchair` | `wheelchair must be yes or no (got 'maybe')` |
+| error | `rsvp` | `rsvp must be yes, no or late (got 'maybe')` |
+| warning | `age_group` | `age_group is blank; using adult` |
+| warning | `keep_apart_with` | `keep_apart_with G999 not found; ignored` |
+| warning | `keep_apart_with` | `keep_apart_with G001 is the guest themself; ignored` |
+
+Errors reject the whole upload with a 400; warnings are returned with the 200.
 400 (header): `{"error": "Missing columns: side, rsvp"}` · 400 (hall): `{"error": "Unknown hall 'garden'"}`
 
 #### `POST /solve`
@@ -305,7 +323,7 @@ Decide these in the team chat on **Thu 17 Dec evening**. Until then, build with 
 | OQ-9 | API throttling | Stage default burst 20, rate 10 req/s | A |
 | OQ-10 | Who is seated by `rsvp` value | `yes` and `late` seated; `no` kept but not seated | B |
 | OQ-11 | Ids of the 3 halls | `lawn_tent`, `banquet_hall`, `rooftop_terrace` | B, C |
-| OQ-12 | Import feedback | Header = row 1; optional `warnings[]` in the `POST /weddings` response | A, B, C |
+| OQ-12 ✅ | Import feedback | **Agreed 18 Dec:** header = row 1; errors and `warnings[]` are both `{row, field, message}` with the wording in §3.3 `POST /weddings`; non-blank invalid enum values are errors | A, B, C |
 | OQ-13 | Does an elderly relative count as "an adult of their family"? | Yes | B |
 | OQ-14 ★ | RSVP that can't fit within 5 moves | Return the previous plan + `rsvp_move_cap` conflict, family not saved | A, B, C |
 | OQ-15 | `weddingId` format | `w_` + 8 random lowercase alphanumerics | A |

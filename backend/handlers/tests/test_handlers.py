@@ -309,3 +309,38 @@ def test_rsvp_keep_apart_can_name_an_existing_guest():
     assert out["newGuests"][0]["keep_apart_with"] == "G1"
     plan = run_state_machine({"weddingId": wid, "guests": late[:1]})
     assert plan["assignments"]["N1"] != plan["assignments"]["G1"]
+
+
+def test_upload_warnings_pass_through_with_field_and_agreed_wording():
+    rows = [
+        guest("W1", "Blank Age", "F", age=""),
+        guest("W2", "Ghost Link", "F", apart="G999"),
+        guest("W3", "Self Link", "F", apart="W3"),
+    ]
+    status, out, _ = call(create_wedding.handler, http({"hallId": "lawn_tent", "guests": rows}))
+    assert status == 200
+    assert out["warnings"] == [
+        {"row": 2, "field": "age_group", "message": "age_group is blank; using adult"},
+        {
+            "row": 3,
+            "field": "keep_apart_with",
+            "message": "keep_apart_with G999 not found; ignored",
+        },
+        {
+            "row": 4,
+            "field": "keep_apart_with",
+            "message": "keep_apart_with W3 is the guest themself; ignored",
+        },
+    ]
+    status, out, _ = call(
+        create_wedding.handler,
+        http({"hallId": "lawn_tent", "guests": [guest("W4", "No Side", "F", side="")]}),
+    )
+    assert status == 400 and out["detail"] == [
+        {"row": 2, "field": "side", "message": "side is required"}
+    ]
+    status, out, _ = call(
+        create_wedding.handler,
+        http({"hallId": "lawn_tent", "guests": rows[:1] + [guest("W5", "Clean", "F")]}),
+    )
+    assert status == 200
