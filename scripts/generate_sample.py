@@ -71,54 +71,193 @@ SURNAMES = [
 POOLS = {
     "default": {
         ("elderly", "m"): [
-            "Ramesh Chandra", "Shyam Lal", "Hari Prasad", "Gopal", "Krishnan",
-            "Narayan", "Mahesh Chand", "Om Prakash", "Balram", "Jagdish",
-            "Raghunath", "Govind", "Subramaniam", "Dinanath", "Brij Mohan",
+            "Ramesh Chandra",
+            "Shyam Lal",
+            "Hari Prasad",
+            "Gopal",
+            "Krishnan",
+            "Narayan",
+            "Mahesh Chand",
+            "Om Prakash",
+            "Balram",
+            "Jagdish",
+            "Raghunath",
+            "Govind",
+            "Subramaniam",
+            "Dinanath",
+            "Brij Mohan",
         ],
         ("elderly", "f"): [
-            "Savitri", "Saraswati", "Parvati", "Sushila", "Kaushalya", "Janaki",
-            "Bimla", "Lalita", "Vimla", "Annapurna", "Rukmini", "Durga Devi",
-            "Kamini", "Sarla",
+            "Savitri",
+            "Saraswati",
+            "Parvati",
+            "Sushila",
+            "Kaushalya",
+            "Janaki",
+            "Bimla",
+            "Lalita",
+            "Vimla",
+            "Annapurna",
+            "Rukmini",
+            "Durga Devi",
+            "Kamini",
+            "Sarla",
         ],
         ("adult", "m"): [
-            "Suresh", "Rakesh", "Anil", "Sunil", "Vijay", "Ajay", "Sanjay",
-            "Manoj", "Deepak", "Amit", "Rahul", "Vikram", "Arun", "Ravi",
-            "Ashok", "Rajesh", "Naveen", "Kiran", "Prakash", "Sandeep", "Nitin",
-            "Gaurav", "Harish", "Venkat", "Srinivas", "Karthik", "Anand",
-            "Pradeep", "Rohit", "Varun",
+            "Suresh",
+            "Rakesh",
+            "Anil",
+            "Sunil",
+            "Vijay",
+            "Ajay",
+            "Sanjay",
+            "Manoj",
+            "Deepak",
+            "Amit",
+            "Rahul",
+            "Vikram",
+            "Arun",
+            "Ravi",
+            "Ashok",
+            "Rajesh",
+            "Naveen",
+            "Kiran",
+            "Prakash",
+            "Sandeep",
+            "Nitin",
+            "Gaurav",
+            "Harish",
+            "Venkat",
+            "Srinivas",
+            "Karthik",
+            "Anand",
+            "Pradeep",
+            "Rohit",
+            "Varun",
         ],
         ("adult", "f"): [
-            "Sunita", "Anita", "Meena", "Priya", "Neha", "Pooja", "Kavita",
-            "Rekha", "Sapna", "Deepa", "Lakshmi", "Anjali", "Swati", "Nisha",
-            "Divya", "Shweta", "Radha", "Geeta", "Asha", "Usha", "Padma", "Jyoti",
-            "Shalini", "Rani", "Vandana", "Smita", "Bhavna",
+            "Sunita",
+            "Anita",
+            "Meena",
+            "Priya",
+            "Neha",
+            "Pooja",
+            "Kavita",
+            "Rekha",
+            "Sapna",
+            "Deepa",
+            "Lakshmi",
+            "Anjali",
+            "Swati",
+            "Nisha",
+            "Divya",
+            "Shweta",
+            "Radha",
+            "Geeta",
+            "Asha",
+            "Usha",
+            "Padma",
+            "Jyoti",
+            "Shalini",
+            "Rani",
+            "Vandana",
+            "Smita",
+            "Bhavna",
         ],
         ("child", "m"): [
-            "Aarav", "Vivaan", "Aditya", "Arjun", "Reyansh", "Ishaan", "Kabir",
-            "Advik", "Krish", "Dhruv", "Vihaan", "Shaurya", "Atharv", "Ayush",
+            "Aarav",
+            "Vivaan",
+            "Aditya",
+            "Arjun",
+            "Reyansh",
+            "Ishaan",
+            "Kabir",
+            "Advik",
+            "Krish",
+            "Dhruv",
+            "Vihaan",
+            "Shaurya",
+            "Atharv",
+            "Ayush",
         ],
         ("child", "f"): [
-            "Ananya", "Diya", "Aadhya", "Saanvi", "Myra", "Kiara", "Ira", "Navya",
-            "Pari", "Riya", "Tara", "Anika", "Avni", "Kavya",
+            "Ananya",
+            "Diya",
+            "Aadhya",
+            "Saanvi",
+            "Myra",
+            "Kiara",
+            "Ira",
+            "Navya",
+            "Pari",
+            "Riya",
+            "Tara",
+            "Anika",
+            "Avni",
+            "Kavya",
         ],
     },
     "muslim": {
-        ("elderly", "m"): ["Abdul Rahim", "Mohammed Yusuf", "Ghulam Nabi", "Bashir Ahmed", "Abdul Karim"],
+        ("elderly", "m"): [
+            "Abdul Rahim",
+            "Mohammed Yusuf",
+            "Ghulam Nabi",
+            "Bashir Ahmed",
+            "Abdul Karim",
+        ],
         ("elderly", "f"): ["Zubeida", "Hamida Begum", "Khatoon", "Mehrunnisa", "Shamim Bano"],
-        ("adult", "m"): ["Imran", "Salman", "Faisal", "Arif", "Javed", "Zubair", "Tariq", "Asif", "Irfan", "Sohail"],
-        ("adult", "f"): ["Ayesha", "Fatima", "Zainab", "Sana", "Nazia", "Rukhsar", "Farah", "Shabana", "Heena"],
+        ("adult", "m"): [
+            "Imran",
+            "Salman",
+            "Faisal",
+            "Arif",
+            "Javed",
+            "Zubair",
+            "Tariq",
+            "Asif",
+            "Irfan",
+            "Sohail",
+        ],
+        ("adult", "f"): [
+            "Ayesha",
+            "Fatima",
+            "Zainab",
+            "Sana",
+            "Nazia",
+            "Rukhsar",
+            "Farah",
+            "Shabana",
+            "Heena",
+        ],
         ("child", "m"): ["Ayaan", "Rehan", "Arham", "Zayan", "Aariz", "Rayyan"],
         ("child", "f"): ["Zara", "Aisha", "Inaya", "Alina", "Mahira", "Hiba"],
     },
     "sikh": {
         ("elderly", "m"): ["Kartar", "Gurbachan", "Joginder", "Mohinder", "Baldev"],
         ("elderly", "f"): ["Surjit", "Gurdev", "Pritam", "Harbans", "Swaran"],
-        ("adult", "m"): ["Gurpreet", "Harjeet", "Manpreet", "Amrinder", "Balwinder", "Kuldeep", "Paramjit", "Jaspal"],
-        ("adult", "f"): ["Simran", "Harleen", "Navneet", "Gurleen", "Jasleen", "Manjeet", "Rupinder"],
+        ("adult", "m"): [
+            "Gurpreet",
+            "Harjeet",
+            "Manpreet",
+            "Amrinder",
+            "Balwinder",
+            "Kuldeep",
+            "Paramjit",
+            "Jaspal",
+        ],
+        ("adult", "f"): [
+            "Simran",
+            "Harleen",
+            "Navneet",
+            "Gurleen",
+            "Jasleen",
+            "Manjeet",
+            "Rupinder",
+        ],
         ("child", "m"): ["Ekam", "Fateh", "Arjan", "Sehaj", "Gurbaaz"],
         ("child", "f"): ["Noor", "Jasmeet", "Mehar", "Amrit", "Ishmeet"],
     },
-}  # fmt: skip
+}
 
 COMMUNITY = {"Khan": "muslim", "Qureshi": "muslim", "Siddiqui": "muslim", "Singh": "sikh"}
 
@@ -199,7 +338,8 @@ def build_people(rng: random.Random) -> list[Person]:
         rng,
         children,
         N_CHILDREN,
-        lambda f: children[f] < min(4, size[f] // 2) and elderly[f] + children[f] + 1 <= size[f] - 1,
+        lambda f: children[f] < min(4, size[f] // 2)
+        and elderly[f] + children[f] + 1 <= size[f] - 1,
     )
 
     people: list[Person] = []
@@ -274,7 +414,10 @@ def assign_flags(rng: random.Random, people: list[Person]) -> None:
 
     # Wheelchair: 9 elderly + 3 adults, each from a different family, not in Nani's family.
     used_families = {NANI_FAMILY}
-    for age, n in (("elderly", N_WHEELCHAIR_ELDERLY), ("adult", N_WHEELCHAIR - N_WHEELCHAIR_ELDERLY)):
+    for age, n in (
+        ("elderly", N_WHEELCHAIR_ELDERLY),
+        ("adult", N_WHEELCHAIR - N_WHEELCHAIR_ELDERLY),
+    ):
         cands = [p for p in people if p.age == age and p.family and not p.role]
         rng.shuffle(cands)
         picked = 0
@@ -307,7 +450,11 @@ def assign_flags(rng: random.Random, people: list[Person]) -> None:
         b.keep_apart.append(a.guest_id)
 
     # RSVP "no": adults only, and only where the family keeps another seated adult/elderly.
-    cands = [p for p in people if p.age == "adult" and not p.role and not p.wheelchair and not p.keep_apart]
+    cands = [
+        p
+        for p in people
+        if p.age == "adult" and not p.role and not p.wheelchair and not p.keep_apart
+    ]
     rng.shuffle(cands)
     n = 0
     for p in cands:
@@ -341,7 +488,12 @@ def check(people: list[Person]) -> None:
         if any(p.age == "child" and p.rsvp != "no" for p in members):
             assert adults_seated(people, f) >= 1, f"family {f} child without adult"
     nani, raju, mohan = by_id["G001"], by_id["G002"], by_id["G117"]
-    assert (nani.name, nani.age, nani.side, nani.family) == ("Kamla Devi Sharma", "elderly", "bride", 1)
+    assert (nani.name, nani.age, nani.side, nani.family) == (
+        "Kamla Devi Sharma",
+        "elderly",
+        "bride",
+        1,
+    )
     assert (raju.name, raju.side, raju.family) == ("Raju Verma", "groom", 2)
     assert (mohan.name, mohan.side) == ("Mohan Verma", "groom") and mohan.family != raju.family
     assert "G117" in raju.keep_apart
@@ -392,17 +544,20 @@ def summary(people: list[Person]) -> str:
     for p in people:
         if p.family:
             fam_sizes[p.family] = fam_sizes.get(p.family, 0) + 1
+    smallest, largest = min(fam_sizes.values()), max(fam_sizes.values())
+    ages = {a: count(lambda p, a=a: p.age == a) for a in ("elderly", "child", "adult")}
+    rsvp = {r: count(lambda p, r=r: p.rsvp == r) for r in ("yes", "late", "no")}
+    wheel = count(lambda p: p.wheelchair)
+    wheel_elderly = count(lambda p: p.wheelchair and p.age == "elderly")
     return (
-        f"guests={len(people)} families={len(fam_sizes)} "
-        f"(sizes {min(fam_sizes.values())}-{max(fam_sizes.values())}) solos={count(lambda p: not p.family)}\n"
+        f"guests={len(people)} families={len(fam_sizes)} (sizes {smallest}-{largest}) "
+        f"solos={count(lambda p: not p.family)}\n"
         f"bride={count(lambda p: p.side == 'bride')} groom={count(lambda p: p.side == 'groom')}\n"
-        f"elderly={count(lambda p: p.age == 'elderly')} children={count(lambda p: p.age == 'child')} "
-        f"adults={count(lambda p: p.age == 'adult')}\n"
-        f"wheelchair={count(lambda p: p.wheelchair)} "
-        f"(elderly {count(lambda p: p.wheelchair and p.age == 'elderly')}) "
+        f"elderly={ages['elderly']} children={ages['child']} adults={ages['adult']}\n"
+        f"wheelchair={wheel} (elderly {wheel_elderly}) "
         f"keep_apart_pairs={count(lambda p: p.keep_apart) // 2}\n"
-        f"rsvp yes={count(lambda p: p.rsvp == 'yes')} late={count(lambda p: p.rsvp == 'late')} "
-        f"no={count(lambda p: p.rsvp == 'no')} -> seated={count(lambda p: p.rsvp != 'no')}"
+        f"rsvp yes={rsvp['yes']} late={rsvp['late']} no={rsvp['no']} "
+        f"-> seated={len(people) - rsvp['no']}"
     )
 
 
