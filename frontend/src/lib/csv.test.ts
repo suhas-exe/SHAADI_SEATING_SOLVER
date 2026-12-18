@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { Guest, Plan } from "../api/types";
 import {
   buildExportCsv,
+  guestRowWarnings,
+  nonBlankRows,
   parseGuestCsvText,
+  parseLateRsvpCsvRows,
   rowErrorSummary,
   validateGuestRows,
 } from "./csv";
@@ -40,12 +43,99 @@ describe("validateGuestRows (FE-02)", () => {
   });
 
   it("counts a row with several problems once", () => {
-    const { rows } = parseGuestCsvText(HEADER + ",,,,,,,\n");
+    const { rows } = parseGuestCsvText(HEADER + ",,SHARMA_1,,,,,\n");
     const errors = validateGuestRows(rows);
     expect(errors.map((e) => e.field)).toEqual(["guest_id", "name", "side"]);
+    expect(errors[2].message).toBe("side is required");
     expect(rowErrorSummary(errors)).toBe(
       "1 row has problems. Fix them and upload again.",
     );
+  });
+
+  it("skips blank lines but still counts them, like the server and Excel", () => {
+    const { rows } = parseGuestCsvText(
+      HEADER +
+        "G001,Kamla Devi Sharma,SHARMA_1,bride,elderly,no,,yes\n" +
+        "\n" +
+        ",,,,,,,\n" +
+        "G004,Asha,SHARMA_1,x,adult,no,,yes\n",
+    );
+    expect(validateGuestRows(rows)).toEqual([
+      { row: 5, field: "side", message: "side must be bride or groom (got 'x')" },
+    ]);
+    expect(nonBlankRows(rows)).toHaveLength(2);
+  });
+
+  it("rejects bad age_group, wheelchair and rsvp values but allows blanks", () => {
+    const { rows } = parseGuestCsvText(
+      HEADER +
+        "G001,A,F1,bride,teen,maybe,,perhaps\n" +
+        "G002,B,F1,bride,ELDERLY,Y,,LATE\n" +
+        "G003,C,F1,groom,,,,\n",
+    );
+    expect(validateGuestRows(rows)).toEqual([
+      {
+        row: 2,
+        field: "age_group",
+        message: "age_group must be child, adult or elderly (got 'teen')",
+      },
+      {
+        row: 2,
+        field: "wheelchair",
+        message: "wheelchair must be yes or no (got 'maybe')",
+      },
+      {
+        row: 2,
+        field: "rsvp",
+        message: "rsvp must be yes, no or late (got 'perhaps')",
+      },
+    ]);
+  });
+});
+
+describe("parseGuestCsvText headers", () => {
+  it("reads header names case-insensitively", () => {
+    const res = parseGuestCsvText(
+      "Guest_ID,Name,Family_Group,SIDE,Age_Group,Wheelchair,Keep_Apart_With,RSVP\n" +
+        "G001,Kamla Devi Sharma,SHARMA_1,bride,elderly,no,,yes\n",
+    );
+    expect(res.error).toBeUndefined();
+    expect(res.rows[0].side).toBe("bride");
+    expect(res.rows[0].guest_id).toBe("G001");
+  });
+});
+
+describe("guestRowWarnings (server wording, mock mode)", () => {
+  it("warns on blank age_group, unknown and self keep-apart ids", () => {
+    const { rows } = parseGuestCsvText(
+      HEADER +
+        "G001,Kamla,SHARMA_1,bride,,no,G001,yes\n" +
+        "\n" +
+        "G002,Raju,VERMA_2,groom,adult,no,G999; G001,yes\n",
+    );
+    expect(guestRowWarnings(rows)).toEqual([
+      { row: 2, field: "age_group", message: "age_group is blank; using adult" },
+      {
+        row: 2,
+        field: "keep_apart_with",
+        message: "keep_apart_with G001 is the guest themself; ignored",
+      },
+      {
+        row: 4,
+        field: "keep_apart_with",
+        message: "keep_apart_with G999 not found; ignored",
+      },
+    ]);
+  });
+});
+
+describe("parseLateRsvpCsvRows", () => {
+  it("drops blank pasted lines", () => {
+    const res = parseLateRsvpCsvRows(
+      "G401,Ravi Sharma,SHARMA_9,bride,adult,no,,late\n\n" +
+        "G402,Meena Sharma,SHARMA_9,bride,adult,no,,late\n",
+    );
+    expect(res.rows.map((r) => r.guest_id)).toEqual(["G401", "G402"]);
   });
 });
 
@@ -57,7 +147,7 @@ describe("CSV utilities", () => {
     const res = parseGuestCsvText(csv);
     expect(res.error).toBeUndefined();
     expect(res.missingColumns).toEqual([]);
-    expect(res.rows).toHaveLength(1);
+    expect(nonBlankRows(res.rows)).toHaveLength(1);
     expect(res.rows[0].guest_id).toBe("G001");
     expect(res.rows[0].name).toBe("Kamla Devi Sharma");
   });

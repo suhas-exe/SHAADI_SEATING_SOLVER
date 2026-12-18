@@ -19,6 +19,7 @@ import planConflictsMock from "../mocks/plan_conflicts.json";
 import explainMock from "../mocks/explain.json";
 import seatMock from "../mocks/seat.json";
 import offlineBundleMock from "../mocks/offline_plan.json";
+import { guestRowWarnings, nonBlankRows } from "../lib/csv";
 
 export class ApiError extends Error {
   detail?: unknown;
@@ -208,6 +209,15 @@ function buildDynamicReasons(guest: Guest, plan: Plan): string[] {
   return reasons;
 }
 
+/** Mock/offline only: attach the warnings the server would return. */
+function withWarnings(
+  res: CreateWeddingResponse,
+  guests: GuestRow[],
+): CreateWeddingResponse {
+  const warnings = guestRowWarnings(guests);
+  return warnings.length > 0 ? { ...res, warnings } : res;
+}
+
 export async function createWedding(
   hallId: string,
   guests: GuestRow[],
@@ -221,9 +231,9 @@ export async function createWedding(
     state.wedding = {
       weddingId: state.wedding.weddingId,
       hallId,
-      guests: guests.map(normaliseGuestRow),
+      guests: nonBlankRows(guests).map(normaliseGuestRow),
     };
-    return { weddingId: state.wedding.weddingId };
+    return withWarnings({ weddingId: state.wedding.weddingId }, guests);
   }
   if (useMocks) {
     await delay(config?.mockDelayMs ?? 300);
@@ -231,10 +241,10 @@ export async function createWedding(
     mockWedding = {
       weddingId: res.weddingId,
       hallId,
-      guests: guests.map(normaliseGuestRow),
+      guests: nonBlankRows(guests).map(normaliseGuestRow),
     };
     mockPlan = null;
-    return res;
+    return withWarnings(res, guests);
   }
   return httpCall<CreateWeddingResponse>(
     "POST",

@@ -1,365 +1,63 @@
 {
   "id": "banquet_hall",
   "name": "Banquet hall",
-  "width": 1000,
-  "height": 700,
+  "width": 1200,
+  "height": 800,
   "features": [
-    {
-      "type": "stage",
-      "x": 500,
-      "y": 45
-    },
-    {
-      "type": "heater",
-      "x": 120,
-      "y": 210
-    },
-    {
-      "type": "heater",
-      "x": 880,
-      "y": 210
-    },
-    {
-      "type": "heater",
-      "x": 500,
-      "y": 210
-    },
-    {
-      "type": "door",
-      "x": 150,
-      "y": 675
-    },
-    {
-      "type": "door",
-      "x": 850,
-      "y": 675
-    },
-    {
-      "type": "exit",
-      "x": 960,
-      "y": 180
-    },
-    {
-      "type": "exit",
-      "x": 960,
-      "y": 520
-    }
+    {"type": "door", "x": 600, "y": 790},
+    {"type": "heater", "x": 248, "y": 338},
+    {"type": "heater", "x": 952, "y": 338},
+    {"type": "heater", "x": 600, "y": 160},
+    {"type": "exit", "x": 10, "y": 400},
+    {"type": "exit", "x": 1190, "y": 400},
+    {"type": "stage", "x": 600, "y": 50}
   ],
   "tables": [
-    {
-      "id": "T1",
-      "x": 110,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T2",
-      "x": 221,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T3",
-      "x": 332,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T4",
-      "x": 443,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T5",
-      "x": 554,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T6",
-      "x": 665,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T7",
-      "x": 776,
-      "y": 130,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T8",
-      "x": 887,
-      "y": 130,
-      "seats": 10,
-      "accessible": true
-    },
-    {
-      "id": "T9",
-      "x": 110,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T10",
-      "x": 221,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T11",
-      "x": 332,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T12",
-      "x": 443,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T13",
-      "x": 554,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T14",
-      "x": 665,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T15",
-      "x": 776,
-      "y": 222,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T16",
-      "x": 887,
-      "y": 222,
-      "seats": 10,
-      "accessible": true
-    },
-    {
-      "id": "T17",
-      "x": 110,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T18",
-      "x": 221,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T19",
-      "x": 332,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T20",
-      "x": 443,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T21",
-      "x": 554,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T22",
-      "x": 665,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T23",
-      "x": 776,
-      "y": 314,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T24",
-      "x": 887,
-      "y": 314,
-      "seats": 10,
-      "accessible": true
-    },
-    {
-      "id": "T25",
-      "x": 110,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T26",
-      "x": 221,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T27",
-      "x": 332,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T28",
-      "x": 443,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T29",
-      "x": 554,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T30",
-      "x": 665,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T31",
-      "x": 776,
-      "y": 406,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T32",
-      "x": 887,
-      "y": 406,
-      "seats": 10,
-      "accessible": true
-    },
-    {
-      "id": "T33",
-      "x": 110,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T34",
-      "x": 221,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T35",
-      "x": 332,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T36",
-      "x": 443,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T37",
-      "x": 554,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T38",
-      "x": 665,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T39",
-      "x": 776,
-      "y": 498,
-      "seats": 10,
-      "accessible": false
-    },
-    {
-      "id": "T40",
-      "x": 887,
-      "y": 498,
-      "seats": 10,
-      "accessible": true
-    },
-    {
-      "id": "T41",
-      "x": 110,
-      "y": 590,
-      "seats": 8,
-      "accessible": false
-    },
-    {
-      "id": "T42",
-      "x": 221,
-      "y": 590,
-      "seats": 8,
-      "accessible": false
-    },
-    {
-      "id": "T43",
-      "x": 332,
-      "y": 590,
-      "seats": 8,
-      "accessible": false
-    },
-    {
-      "id": "T44",
-      "x": 443,
-      "y": 590,
-      "seats": 8,
-      "accessible": false
-    },
-    {
-      "id": "T45",
-      "x": 554,
-      "y": 590,
-      "seats": 8,
-      "accessible": false
-    }
+    {"id": "T1", "x": 90, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T2", "x": 195, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T3", "x": 300, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T4", "x": 405, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T5", "x": 510, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T6", "x": 690, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T7", "x": 795, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T8", "x": 900, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T9", "x": 1005, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T10", "x": 1110, "y": 150, "seats": 10, "accessible": false},
+    {"id": "T11", "x": 90, "y": 275, "seats": 10, "accessible": true},
+    {"id": "T12", "x": 195, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T13", "x": 300, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T14", "x": 405, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T15", "x": 510, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T16", "x": 690, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T17", "x": 795, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T18", "x": 900, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T19", "x": 1005, "y": 275, "seats": 10, "accessible": false},
+    {"id": "T20", "x": 1110, "y": 275, "seats": 10, "accessible": true},
+    {"id": "T21", "x": 90, "y": 400, "seats": 10, "accessible": true},
+    {"id": "T22", "x": 195, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T23", "x": 300, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T24", "x": 405, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T25", "x": 510, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T26", "x": 690, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T27", "x": 795, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T28", "x": 900, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T29", "x": 1005, "y": 400, "seats": 10, "accessible": false},
+    {"id": "T30", "x": 1110, "y": 400, "seats": 10, "accessible": true},
+    {"id": "T31", "x": 90, "y": 525, "seats": 10, "accessible": true},
+    {"id": "T32", "x": 195, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T33", "x": 300, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T34", "x": 405, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T35", "x": 510, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T36", "x": 690, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T37", "x": 795, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T38", "x": 900, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T39", "x": 1005, "y": 525, "seats": 10, "accessible": false},
+    {"id": "T40", "x": 1110, "y": 525, "seats": 10, "accessible": true},
+    {"id": "T41", "x": 90, "y": 650, "seats": 8, "accessible": false},
+    {"id": "T42", "x": 195, "y": 650, "seats": 8, "accessible": false},
+    {"id": "T43", "x": 300, "y": 650, "seats": 10, "accessible": false},
+    {"id": "T44", "x": 900, "y": 650, "seats": 10, "accessible": false},
+    {"id": "T45", "x": 1005, "y": 650, "seats": 8, "accessible": false},
+    {"id": "T46", "x": 1110, "y": 650, "seats": 8, "accessible": false}
   ]
 }

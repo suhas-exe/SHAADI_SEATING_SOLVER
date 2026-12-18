@@ -35,12 +35,26 @@ function toGuestRow(raw: Record<string, unknown>): GuestRow {
   };
 }
 
+/** An all-blank row (e.g. an empty line in Excel). Skipped, but still counted for row numbers. */
+export const isBlankRow = (r: GuestRow): boolean =>
+  Object.values(r).every((v) => v === "");
+
+/** Guests only, without blank rows. */
+export const nonBlankRows = (rows: GuestRow[]): GuestRow[] =>
+  rows.filter((r) => !isBlankRow(r));
+
+/**
+ * Keeps blank lines (skipEmptyLines: false) so row numbers match the server's
+ * and Excel's. Send the rows unfiltered in POST /weddings; the server skips
+ * blank rows the same way. Header names are case-insensitive (Guest_ID, SIDE).
+ */
 export function parseGuestCsvText(csvText: string): CsvParseResult {
   const cleaned = csvText.replace(/^\ufeff/, "");
   const parsed = Papa.parse<Record<string, unknown>>(cleaned, {
     header: true,
-    skipEmptyLines: true,
-    transformHeader: (header) => header.replace(/^\ufeff/, "").trim(),
+    skipEmptyLines: false,
+    transformHeader: (header) =>
+      header.replace(/^\ufeff/, "").trim().toLowerCase(),
   });
 
   if (parsed.errors.length > 0 && parsed.data.length === 0) {
@@ -52,7 +66,7 @@ export function parseGuestCsvText(csvText: string): CsvParseResult {
   }
 
   const fields = (parsed.meta.fields ?? []).map((f) =>
-    f.replace(/^\ufeff/, "").trim(),
+    f.replace(/^\ufeff/, "").trim().toLowerCase(),
   );
   const missingColumns = REQUIRED_GUEST_COLUMNS.filter(
     (col) => !fields.includes(col),
@@ -69,16 +83,21 @@ export function parseGuestCsvText(csvText: string): CsvParseResult {
   return { rows, missingColumns: [] };
 }
 
+const AGE_GROUPS = ["child", "adult", "elderly"];
+const WHEELCHAIR_VALUES = ["yes", "y", "true", "1", "no", "n", "false", "0"];
+const RSVP_VALUES = ["yes", "no", "late"];
+
 /**
- * Row checks that the contract (§2.1) treats as errors, so bad rows are shown
- * before upload. Other columns have defaults/warnings and are left to the server.
- * Row numbers follow OQ-12: the header is row 1, the first guest is row 2.
+ * The same row errors the server rejects (agreed with lane B), so every
+ * problem shows before upload. Row numbers follow OQ-12: the header is row 1,
+ * the first guest is row 2, and blank rows are skipped but still counted.
  */
 export function validateGuestRows(rows: GuestRow[]): RowError[] {
   const errors: RowError[] = [];
   const seenIds = new Set<string>();
   rows.forEach((r, i) => {
     const row = i + 2;
+    if (isBlankRow(r)) return;
     if (!r.guest_id) {
       errors.push({ row, field: "guest_id", message: "guest_id is required" });
     } else if (seenIds.has(r.guest_id)) {
@@ -103,8 +122,72 @@ export function validateGuestRows(rows: GuestRow[]): RowError[] {
         message: `side must be bride or groom (got '${r.side}')`,
       });
     }
+    const age = r.age_group.toLowerCase();
+    if (age && !AGE_GROUPS.includes(age)) {
+      errors.push({
+        row,
+        field: "age_group",
+        message: `age_group must be child, adult or elderly (got '${r.age_group}')`,
+      });
+    }
+    const wc = r.wheelchair.toLowerCase();
+    if (wc && !WHEELCHAIR_VALUES.includes(wc)) {
+      errors.push({
+        row,
+        field: "wheelchair",
+        message: `wheelchair must be yes or no (got '${r.wheelchair}')`,
+      });
+    }
+    const rsvp = r.rsvp.toLowerCase();
+    if (rsvp && !RSVP_VALUES.includes(rsvp)) {
+      errors.push({
+        row,
+        field: "rsvp",
+        message: `rsvp must be yes, no or late (got '${r.rsvp}')`,
+      });
+    }
   });
   return errors;
+}
+
+/**
+ * The warnings the server returns for accepted rows (lane B's wording).
+ * The real ones come from POST /weddings; this copy only feeds mock mode.
+ */
+export function guestRowWarnings(rows: GuestRow[]): RowError[] {
+  const ids = new Set(nonBlankRows(rows).map((r) => r.guest_id));
+  const warnings: RowError[] = [];
+  rows.forEach((r, i) => {
+    const row = i + 2;
+    if (isBlankRow(r)) return;
+    if (!r.age_group) {
+      warnings.push({
+        row,
+        field: "age_group",
+        message: "age_group is blank; using adult",
+      });
+    }
+    const partners = r.keep_apart_with
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const id of partners) {
+      if (id === r.guest_id) {
+        warnings.push({
+          row,
+          field: "keep_apart_with",
+          message: `keep_apart_with ${id} is the guest themself; ignored`,
+        });
+      } else if (!ids.has(id)) {
+        warnings.push({
+          row,
+          field: "keep_apart_with",
+          message: `keep_apart_with ${id} not found; ignored`,
+        });
+      }
+    }
+  });
+  return warnings;
 }
 
 /** "3 rows have problems. Fix them and upload again." (contract wording) */
@@ -132,7 +215,8 @@ export function parseLateRsvpCsvRows(text: string): CsvParseResult {
   const withHeader = hasHeader
     ? trimmed
     : `${REQUIRED_GUEST_COLUMNS.join(",")}\n${trimmed}`;
-  return parseGuestCsvText(withHeader);
+  const result = parseGuestCsvText(withHeader);
+  return { ...result, rows: nonBlankRows(result.rows) };
 }
 
 function escapeCsvCell(value: string): string {

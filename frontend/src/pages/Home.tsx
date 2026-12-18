@@ -3,6 +3,7 @@ import { ApiError, createSample, createWedding } from "../api/client";
 import type { GuestRow, RowError } from "../api/types";
 import { HallMap } from "../components/HallMap";
 import {
+  nonBlankRows,
   parseGuestCsvFile,
   rowErrorSummary,
   validateGuestRows,
@@ -38,12 +39,19 @@ export function Home({ onNavigate }: HomeProps) {
   const [rowErrors, setRowErrors] = useState<RowError[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"sample" | "upload" | null>(null);
+  const [created, setCreated] = useState<{
+    weddingId: string;
+    warnings: RowError[];
+  } | null>(null);
+
+  const guestCount = parsedRows ? nonBlankRows(parsedRows).length : 0;
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     setCsvError(null);
     setRowErrors([]);
     setApiError(null);
+    setCreated(null);
     if (!file) {
       setParsedRows(null);
       setFileName("");
@@ -56,7 +64,7 @@ export function Home({ onNavigate }: HomeProps) {
       setCsvError(result.error);
       return;
     }
-    if (result.rows.length === 0) {
+    if (nonBlankRows(result.rows).length === 0) {
       setParsedRows(null);
       setCsvError("CSV file has headers but no guest rows.");
       return;
@@ -79,7 +87,12 @@ export function Home({ onNavigate }: HomeProps) {
     setApiError(null);
     setRowErrors([]);
     try {
+      // Unfiltered rows, blank ones included, so the server's row numbers match ours.
       const res = await createWedding(selectedHallId, parsedRows);
+      if (res.warnings && res.warnings.length > 0) {
+        setCreated({ weddingId: res.weddingId, warnings: res.warnings });
+        return;
+      }
       onNavigate(`/w/${encodeURIComponent(res.weddingId)}`);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -174,7 +187,7 @@ export function Home({ onNavigate }: HomeProps) {
           />
           {fileName && parsedRows && (
             <p className="small text-green">
-              Ready: <strong>{fileName}</strong> ({parsedRows.length} guests)
+              Ready: <strong>{fileName}</strong> ({guestCount} guests)
             </p>
           )}
           {csvError && (
@@ -185,7 +198,7 @@ export function Home({ onNavigate }: HomeProps) {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!parsedRows || busy !== null}
+            disabled={!parsedRows || busy !== null || created !== null}
             onClick={handleUploadSubmit}
           >
             {busy === "upload" ? "Uploading…" : "Create seating plan"}
@@ -208,6 +221,45 @@ export function Home({ onNavigate }: HomeProps) {
           </button>
         </div>
       </section>
+
+      {created && (
+        <section className="card" role="status">
+          <strong>
+            Guest list uploaded. {created.warnings.length}{" "}
+            {created.warnings.length === 1 ? "note" : "notes"} on rows we
+            accepted with a default:
+          </strong>
+          <table className="error-table">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Field</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {created.warnings.map((w, idx) => (
+                <tr key={idx}>
+                  <td>{w.row}</td>
+                  <td>
+                    <code>{w.field}</code>
+                  </td>
+                  <td>{w.message}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() =>
+              onNavigate(`/w/${encodeURIComponent(created.weddingId)}`)
+            }
+          >
+            Continue to planner
+          </button>
+        </section>
+      )}
 
       {apiError && (
         <section className="card banner-conflict" role="alert">
