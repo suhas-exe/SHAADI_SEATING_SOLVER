@@ -45,6 +45,7 @@ G002,Raju Verma,VERMA_2,groom,adult,no,G117,yes
 | `keep_apart_with` | string | no | ids joined by `;` | split, trim; unknown id → ignored + warning; symmetric | empty |
 | `rsvp` | enum | no | `yes`, `no`, `late` | lower-case | `yes` |
 
+- **Enums:** a blank value gets the default above; a **non-blank** value outside the allowed list is a row error naming the row and field, e.g. `age_group must be child, adult or elderly (got 'teen')`. It is never silently defaulted. Uploads with such rows get a 400.
 - **Encoding:** strip the BOM; decode `utf-8-sig`, fall back to `cp1252`. The browser parses with PapaParse.
 - **Header:** missing columns → error listing all of them; unknown columns are ignored.
 - **Row numbers:** the header is row 1, so the first guest is row 2. **PROPOSED (OQ-12).**
