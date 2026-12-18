@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import type { Guest, GuestRow, Plan } from "../api/types";
+import type { Guest, GuestRow, Plan, RowError } from "../api/types";
 
 export const REQUIRED_GUEST_COLUMNS = [
   "guest_id",
@@ -67,6 +67,50 @@ export function parseGuestCsvText(csvText: string): CsvParseResult {
 
   const rows = parsed.data.map(toGuestRow);
   return { rows, missingColumns: [] };
+}
+
+/**
+ * Row checks that the contract (§2.1) treats as errors, so bad rows are shown
+ * before upload. Other columns have defaults/warnings and are left to the server.
+ * Row numbers follow OQ-12: the header is row 1, the first guest is row 2.
+ */
+export function validateGuestRows(rows: GuestRow[]): RowError[] {
+  const errors: RowError[] = [];
+  const seenIds = new Set<string>();
+  rows.forEach((r, i) => {
+    const row = i + 2;
+    if (!r.guest_id) {
+      errors.push({ row, field: "guest_id", message: "guest_id is required" });
+    } else if (seenIds.has(r.guest_id)) {
+      errors.push({
+        row,
+        field: "guest_id",
+        message: `duplicate guest_id ${r.guest_id}`,
+      });
+    } else {
+      seenIds.add(r.guest_id);
+    }
+    if (!r.name) {
+      errors.push({ row, field: "name", message: "name is required" });
+    }
+    const side = r.side.toLowerCase();
+    if (!side) {
+      errors.push({ row, field: "side", message: "side is required" });
+    } else if (side !== "bride" && side !== "groom") {
+      errors.push({
+        row,
+        field: "side",
+        message: `side must be bride or groom (got '${r.side}')`,
+      });
+    }
+  });
+  return errors;
+}
+
+/** "3 rows have problems. Fix them and upload again." (contract wording) */
+export function rowErrorSummary(errors: RowError[]): string {
+  const n = new Set(errors.map((e) => e.row)).size;
+  return `${n} ${n === 1 ? "row has" : "rows have"} problems. Fix them and upload again.`;
 }
 
 export async function parseGuestCsvFile(file: File): Promise<CsvParseResult> {

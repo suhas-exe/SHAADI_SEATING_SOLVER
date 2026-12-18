@@ -1,6 +1,53 @@
 import { describe, expect, it } from "vitest";
 import type { Guest, Plan } from "../api/types";
-import { buildExportCsv, parseGuestCsvText } from "./csv";
+import {
+  buildExportCsv,
+  parseGuestCsvText,
+  rowErrorSummary,
+  validateGuestRows,
+} from "./csv";
+
+const HEADER =
+  "guest_id,name,family_group,side,age_group,wheelchair,keep_apart_with,rsvp\n";
+
+describe("validateGuestRows (FE-02)", () => {
+  it("accepts good rows, including blank optional columns", () => {
+    const { rows } = parseGuestCsvText(
+      HEADER +
+        "G001,Kamla Devi Sharma,SHARMA_1,bride,elderly,no,,yes\n" +
+        "G002,Raju Verma,,Groom,,,G117,\n",
+    );
+    expect(validateGuestRows(rows)).toEqual([]);
+  });
+
+  it("reports 3 bad rows with header-is-row-1 numbering", () => {
+    const { rows } = parseGuestCsvText(
+      HEADER +
+        "G001,Kamla Devi Sharma,SHARMA_1,bride,elderly,no,,yes\n" +
+        "G002,Raju Verma,VERMA_2,B,adult,no,,yes\n" +
+        "G001,Asha Sharma,SHARMA_1,bride,adult,no,,yes\n" +
+        "G004,,VERMA_2,groom,adult,no,,yes\n",
+    );
+    const errors = validateGuestRows(rows);
+    expect(errors).toEqual([
+      { row: 3, field: "side", message: "side must be bride or groom (got 'B')" },
+      { row: 4, field: "guest_id", message: "duplicate guest_id G001" },
+      { row: 5, field: "name", message: "name is required" },
+    ]);
+    expect(rowErrorSummary(errors)).toBe(
+      "3 rows have problems. Fix them and upload again.",
+    );
+  });
+
+  it("counts a row with several problems once", () => {
+    const { rows } = parseGuestCsvText(HEADER + ",,,,,,,\n");
+    const errors = validateGuestRows(rows);
+    expect(errors.map((e) => e.field)).toEqual(["guest_id", "name", "side"]);
+    expect(rowErrorSummary(errors)).toBe(
+      "1 row has problems. Fix them and upload again.",
+    );
+  });
+});
 
 describe("CSV utilities", () => {
   it("parses valid CSV and strips UTF-8 BOM from first header", () => {

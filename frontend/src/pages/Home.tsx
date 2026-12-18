@@ -2,7 +2,11 @@ import { useState } from "react";
 import { ApiError, createSample, createWedding } from "../api/client";
 import type { GuestRow, RowError } from "../api/types";
 import { HallMap } from "../components/HallMap";
-import { parseGuestCsvFile } from "../lib/csv";
+import {
+  parseGuestCsvFile,
+  rowErrorSummary,
+  validateGuestRows,
+} from "../lib/csv";
 import { getHalls } from "../lib/halls";
 
 interface HomeProps {
@@ -55,6 +59,15 @@ export function Home({ onNavigate }: HomeProps) {
     if (result.rows.length === 0) {
       setParsedRows(null);
       setCsvError("CSV file has headers but no guest rows.");
+      return;
+    }
+    const problems = validateGuestRows(result.rows);
+    if (problems.length > 0) {
+      setParsedRows(null);
+      setApiError(rowErrorSummary(problems));
+      setRowErrors(problems);
+      // Let the same file be picked again after it's fixed.
+      e.target.value = "";
       return;
     }
     setParsedRows(result.rows);
