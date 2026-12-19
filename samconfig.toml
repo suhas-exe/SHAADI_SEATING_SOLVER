@@ -1,0 +1,17 @@
+# SAM deploy settings (no secrets). Build first: .\infra\build.ps1  then: sam deploy
+# The project's AWS Region is ap-southeast-2 (Sydney): new-experience AWS projects can
+# only create resources in their one assigned Region.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "shaadi-seating"
+
+[default.deploy.parameters]
+region = "ap-southeast-2"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+confirm_changeset = true
+# Always set this explicitly: on updates SAM reuses a parameter's previous value, not
+# the template default. After the Amplify app exists, change it to the Amplify URL
+# (no trailing slash), e.g. "AmplifyOrigin=https://main.d1abc2xyz.amplifyapp.com".
+parameter_overrides = "AmplifyOrigin=https://main.d22u2xny2qmsek.amplifyapp.com"

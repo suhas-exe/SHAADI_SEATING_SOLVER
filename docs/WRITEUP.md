@@ -2,7 +2,7 @@
 
 *Draft write-up for the WeMakeDevs AWS Winter hackathon. Owner: Suhas (lane B); finalise on Sunday. Replace every `[TBD]` with a measured value; don't submit targets as results.*
 
-**Live app:** [TBD Amplify URL] · **Demo video:** [TBD link] · **Repo:** [TBD GitHub URL]
+**Live app:** [TBD Amplify URL] · **Demo video:** [TBD link] · **Repo:** https://github.com/suhas-exe/SHAADI_SEATING_SOLVER
 **Team:** Prateek, Suhas, Jenny
 
 ---
@@ -41,7 +41,7 @@ Shaadi Seating Solver turns a guest list and a hall layout into a seating plan t
 | **AWS Lambda (Python 3.12)** | Each workflow step, plus fast reads: plan, explain, seat lookup, lock |
 | **Amazon DynamoDB** | Weddings and versioned plans (every solve, RSVP and lock is a new version) |
 | **Amazon S3** | Archived uploads and plan exports |
-| **AWS SAM** | Everything above as infrastructure as code, in one region (ap-south-1) |
+| **AWS SAM** | Everything above as infrastructure as code, in one region (ap-southeast-2) |
 
 The CheckRules step re-scores every plan from scratch before it's saved, so a plan with a broken hard rule can never be saved without its conflicts and suggested fixes. [TBD: if the direct-Lambda fallback was used, describe the deployed path honestly.]
 
@@ -53,7 +53,8 @@ A pure-Python solver (standard library only, so it runs the same on a laptop and
 - **Greedy start** in priority order: pinned guests, wheelchair users, keep-apart pairs, elderly guests to the warmest tables, families from largest to smallest, then everyone else.
 - **Simulated annealing** for at most 20,000 steps or 8 seconds, moving or swapping guests and rescoring only the two tables each step touches.
 - **Fixed random seed**, so the same input always gives the same plan.
-- **Results on the 400-guest sample:** [TBD] seconds, [TBD] hard breaks, [TBD] of [TBD] families together. Late Sharma family of 6: [TBD] guests moved.
+- **Results on the 400-guest sample** (394 attending, on the lawn-with-tent hall): **under 1 second** on a laptop for all 20,000 steps, **0 hard breaks**, **31 of the 60 families with 2 or more guests** fully together. Late Sharma family of 6: **1 guest moved**, still 0 hard breaks, re-planned in under 0.1 seconds.
+- **All 3 halls:** under 1 second on a laptop and 0 hard breaks on each; 41 of the 60 families with 2 or more guests sit together in the banquet hall and on the rooftop terrace, which have 452 seats to the tent's 408. Cutting to 10,000 steps still gives 0 hard breaks on every hall.
 
 ## Challenges
 

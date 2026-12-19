@@ -1,0 +1,9 @@
+[
+  {
+    "rule": "infeasible_input",
+    "guestIds": [],
+    "tableId": null,
+    "message": "420 guests, 408 seats.",
+    "suggestedFix": "Add 2 tables of 10."
+  }
+]

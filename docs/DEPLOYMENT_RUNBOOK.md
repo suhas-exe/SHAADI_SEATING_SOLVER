@@ -1,7 +1,7 @@
 # Deployment Runbook
 
 **Owner:** Prateek (lane A) · **Others:** read sections 1, 3 and 9 · **Last updated:** 17 Dec 2026
-**Account:** Prateek's only · **Region:** `ap-south-1` everywhere · **Stack:** `shaadi-seating`
+**Account:** Prateek's only · **Region:** `ap-southeast-2` everywhere · **Stack:** `shaadi-seating`
 
 All commands are **Windows PowerShell**. Where bash differs, it's noted. Never paste AWS keys into an AI chat or commit them.
 
@@ -13,7 +13,7 @@ All commands are **Windows PowerShell**. Where bash differs, it's noted. Never p
 |---|---|---|---|
 | 1 | Thu, before any code | AWS Builder Center student verification (all 3 people) | 2.1 |
 | 2 | Thu | $5 budget alert | 2.2 |
-| 3 | Thu | IAM users for Suhas and Jenny | 2.3 |
+| 3 | Thu | Invite Suhas and Jenny as team members | 2.3 |
 | 4 | Thu | Local tools on each laptop | 3 |
 | 5 | Thu | Amplify "hello" page live → note the Amplify URL | 5 |
 | 6 | Fri morning | SAM skeleton deployed (handlers return mock data) | 4 |
@@ -33,13 +33,13 @@ Each person completes AWS Builder Center student verification **before writing c
 ### 2.2 Budget alert
 Console → **Billing and Cost Management → Budgets → Create budget → Monthly cost budget**, amount **$5**, alerts at 50% and 100% of actual cost to Prateek's email. Also turn on **Free Tier usage alerts** in Billing preferences.
 
-### 2.3 IAM users for teammates
-Console → IAM → **User groups → Create group** `shaadi-team` with `ReadOnlyAccess` and `CloudWatchLogsReadOnlyAccess`. Create users `suhas` and `jenny` with console access and **MFA**, add them to the group. Only Prateek deploys. If someone must deploy, give them temporary access keys and delete the keys after the hackathon.
+### 2.3 Team members (new AWS experience, ADR-011)
+Teammates are not IAM users. In **AWS Settings (settings.aws.com) → Team members → Invite**, invite Suhas and Jenny by email. AWS manages their permissions; don't attach IAM roles to them. Only Prateek deploys.
 
 ### 2.4 CLI credentials
 ```powershell
-aws configure            # IAM user access key, default region ap-south-1, output json
-# or: aws configure sso
+aws configure set region ap-southeast-2
+aws login               # browser sign-in; no access keys (new AWS experience, ADR-011)
 aws sts get-caller-identity   # check: right account?
 ```
 Never commit `~/.aws/` or `.env*` files.
@@ -174,20 +174,20 @@ sam build -t infra\template.yaml        # never --use-container
 ```
 Run it from the repo root: `.\infra\build.ps1`. SAM may warn that `requirements.txt` is missing. That's expected: the solver has no dependencies and `boto3` is in the Lambda runtime.
 
-### 4.3 First deploy
+### 4.3 Deploy
+
+`samconfig.toml` is committed (stack `shaadi-seating`, region `ap-southeast-2`, `AmplifyOrigin`), so don't run `--guided`: it would overwrite that file.
 
 ```powershell
-sam deploy --guided
+.\infra\build.ps1; if ($?) { sam deploy }
 ```
-Answers: stack name `shaadi-seating`; region `ap-south-1`; parameter `AmplifyOrigin` = the Amplify URL from Thursday (e.g. `https://main.d1abc.amplifyapp.com`, no trailing slash); confirm changes `Y`; allow SAM to create IAM roles `Y`; "may not have authorization defined" `Y` for each function (there's no auth, by design); save to `samconfig.toml` `Y`.
-
-`samconfig.toml` holds no secrets by default and can be committed. Check it before committing.
+It shows the change set and asks to confirm. To change the allowed site, edit `parameter_overrides` in `samconfig.toml`, e.g. `"AmplifyOrigin=https://main.d1abc.amplifyapp.com"` (no trailing slash). Always set it there: on updates SAM reuses a parameter's previous value, not the template default.
 
 ### 4.4 Later deploys and outputs
 
 ```powershell
 .\infra\build.ps1; if ($?) { sam deploy }
-aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-south-1 `
+aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-southeast-2 `
   --query "Stacks[0].Outputs" --output table
 ```
 (bash: use `&&` instead of `; if ($?) {}`, and `\` instead of the backtick for line continuation.)
@@ -202,53 +202,29 @@ Start a timer when you start wiring `StartSyncExecution`. If `POST /solve` doesn
 
 ## 5. Amplify hosting
 
-### 5.1 Create the app (Thursday)
-Console → **Amplify → Create new app → GitHub** → this repo, branch `main` → tick **"My app is a monorepo"**, root `frontend`. Amplify sets `AMPLIFY_MONOREPO_APP_ROOT=frontend`.
-
-### 5.2 Build spec (`amplify.yml` at the repo root)
-```yaml
-version: 1
-applications:
-  - appRoot: frontend
-    frontend:
-      phases:
-        preBuild:
-          commands:
-            - nvm use 20 || nvm install 20
-            - npm ci
-        build:
-          commands:
-            - npm run build          # npm also runs "prebuild": copies ../data/halls into src/halls
-      artifacts:
-        baseDirectory: dist
-        files: ['**/*']
-      cache:
-        paths: ['node_modules/**/*']
-```
-
-### 5.3 Environment variables
-**App settings → Environment variables:**
-
-| Name | Value |
-|---|---|
-| `VITE_API_URL` | Stack output `ApiUrl` (no trailing slash) |
-| `VITE_USE_MOCKS` | `true` until Fri 9 PM, then `false` |
-
-Vite bakes these in at **build time**: after any change, **Redeploy this version** (8.8).
-
-### 5.4 SPA rewrite (deep links such as `/seat/w_123`)
-**Hosting → Rewrites and redirects → Add**, placed above any 404 rule:
+### 5.1 The app (as deployed, 18 Dec)
+- App `shaadi-seating` (`d22u2xny2qmsek`), branch `main`, region `ap-southeast-2`: **https://main.d22u2xny2qmsek.amplifyapp.com**
+- **Manual deploys, no Git connection.** Connecting GitHub needs a repo admin to install the Amplify GitHub app on `suhas-exe/SHAADI_SEATING_SOLVER`, and a manual-deploy app can't be switched to Git later (it would be a new app with a new URL, and a backend redeploy for CORS). So pushes to `main` do **not** redeploy the site.
+- The SPA rewrite rule (deep links such as `/seat/w_123`) is set on the app:
 
 | Source | Target | Type |
 |---|---|---|
 | `</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json)$)([^.]+$)/>` | `/index.html` | 200 (Rewrite) |
 
-### 5.5 Manual deploy fallback
-If the Amplify build stays red:
+### 5.2 Redeploy the site (after frontend changes are merged)
 ```powershell
-cd frontend; npm ci; npm run build
+git checkout main; git pull
+.\infra\deploy-frontend.ps1     # npm ci + build with the live API, zip dist, upload, publish, wait
 ```
-Then **Amplify → Deploy without Git** and drag in the `frontend\dist` folder. Remember: env vars come from `frontend\.env.production.local` in this case.
+- Needs `aws login`. Stop any running `npm run dev` first, or `npm ci` fails with `EPERM`.
+- Vite bakes `VITE_API_URL` in at **build time**, so the script passes the API URL itself (`-ApiUrl` to override). Amplify console environment variables do nothing for manual deploys.
+- Check: open the site, Load sample wedding → Solve.
+
+### 5.3 CORS
+The API only accepts browser calls from the origins in `samconfig.toml` (`AmplifyOrigin`) plus `http://localhost:5173`. If the Amplify URL ever changes, update `parameter_overrides` there, then `.\infra\build.ps1; sam deploy` (§4.3).
+
+### 5.4 `amplify.yml`
+Kept for a Git-connected app (it builds `frontend` with Node 22). The manual-deploy app above doesn't read it.
 
 ---
 
@@ -278,7 +254,7 @@ Then **Amplify → Deploy without Git** and drag in the `frontend\dist` folder. 
 
 ## 8. Monitoring
 
-- **Lambda logs:** `sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-south-1`
+- **Lambda logs:** `sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-southeast-2`
 - **State machine:** CloudWatch log group of `SeatingStateMachine` (level ERROR); Step Functions console → executions.
 - **Cost:** Billing → Free Tier; the budget alert email.
 
@@ -298,9 +274,9 @@ Then **Amplify → Deploy without Git** and drag in the `frontend\dist` folder. 
 ### 9.2 AWS account and permissions
 | Symptom | Fix / fallback |
 |---|---|
-| `Unable to locate credentials` | `aws configure` with an IAM user's key, or `aws configure sso` |
+| `Unable to locate credentials` or expired session | `aws login` again (sessions last 12 h, renewable for 90 days) |
 | `AccessDenied` in CloudWatch logs | Add the right SAM policy template (`DynamoDBCrudPolicy`, `StepFunctionsExecutionPolicy`, `S3CrudPolicy`); never `*` on everything |
-| Resources "not found" | Wrong region: use `ap-south-1` in SAM config, the frontend env and the console |
+| Resources "not found" | Wrong region: use `ap-southeast-2` in SAM config, the frontend env and the console |
 | Bill alert | On-demand DynamoDB; check for runaway invocations; delete the stack after judging |
 | Can't win | Student verification not done: do it on day 1 |
 
@@ -357,7 +333,7 @@ See [`RISK_REGISTER.md`](RISK_REGISTER.md) rows R-SOL-*: too slow → incrementa
 ### 9.9 Bedrock (P2)
 | Symptom | Fix / fallback |
 |---|---|
-| `AccessDeniedException` / model not found | Request model access in the console, or call Bedrock in `us-east-1` from the Lambda; fallback: regex parser for "keep X away from Y" / "keep X with Y" |
+| `AccessDeniedException` / model not found | Enable a model in `ap-southeast-2` (no cross-Region calls, ADR-011); fallback: regex parser for "keep X away from Y" / "keep X with Y" |
 | Bad JSON from the model | Ask for JSON only, validate against the rule schema, always show the rule for confirmation |
 
 ---
@@ -365,9 +341,9 @@ See [`RISK_REGISTER.md`](RISK_REGISTER.md) rows R-SOL-*: too slow → incrementa
 ## 10. Teardown (after judging)
 
 ```powershell
-$bucket = aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-south-1 `
+$bucket = aws cloudformation describe-stacks --stack-name shaadi-seating --region ap-southeast-2 `
   --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text
 aws s3 rm "s3://$bucket" --recursive       # a non-empty bucket blocks stack deletion
-sam delete --stack-name shaadi-seating --region ap-south-1
+sam delete --stack-name shaadi-seating --region ap-southeast-2
 ```
-Then delete the Amplify app (console), the `suhas`/`jenny` IAM users and any access keys. Keep the budget alert.
+Then delete the Amplify app (console) and remove Suhas and Jenny as team members in AWS Settings. Keep the budget alert.

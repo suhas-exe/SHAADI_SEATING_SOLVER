@@ -33,9 +33,9 @@ Every breakage point in section 8 of [`BUILD_ABSTRACT.md`](../BUILD_ABSTRACT.md)
 
 | ID | Risk / trigger | L | I | Lane | Mitigation | Fallback |
 |---|---|---|---|---|---|---|
-| R-AWS-01 | No credentials: `Unable to locate credentials` | M | M | A | `aws configure` with an IAM user's key; never commit keys | `aws configure sso` |
+| R-AWS-01 | No credentials: `Unable to locate credentials` | M | M | A | `aws login` (no access keys); never commit `~/.aws/` | `aws login` again when the 12 h session expires |
 | R-AWS-02 | IAM role missing permissions: `AccessDenied` in logs | H | M | A | SAM policy templates per function ([`ARCHITECTURE.md` §8](ARCHITECTURE.md#8-security-and-iam)); never `*` on everything | Add the missing template and redeploy |
-| R-AWS-03 | Wrong region: resources "not found" | M | M | All | `ap-south-1` in SAM config, frontend env and console | — |
+| R-AWS-03 | Wrong region: resources "not found" | M | M | All | `ap-southeast-2` in SAM config, frontend env and console | — |
 | R-AWS-04 | Unexpected cost: bill alert | L | M | A | $5 budget alert on day 1; on-demand DynamoDB; throttling | Delete the stack after judging |
 | R-AWS-05 | Student verification not done: can't win | M | H | All | Do it on day 1, before any code | — (no fallback) |
 
@@ -106,7 +106,7 @@ Every breakage point in section 8 of [`BUILD_ABSTRACT.md`](../BUILD_ABSTRACT.md)
 
 | ID | Risk / trigger | L | I | Lane | Mitigation | Fallback |
 |---|---|---|---|---|---|---|
-| R-BR-01 | Model access not enabled or not in the region | H | L | A | Request model access in the console | Call Bedrock in `us-east-1` from the Lambda; or the regex parser for "keep X away from Y" / "keep X with Y" |
+| R-BR-01 | Model access not enabled or not in the region | H | L | A | Enable a model in `ap-southeast-2` | No cross-Region fallback (ADR-011); use the regex parser for "keep X away from Y" / "keep X with Y" |
 | R-BR-02 | Model returns bad JSON | M | L | A | Ask for JSON only; validate against the rule schema; always show the rule for confirmation | Regex parser |
 
 ## 11. Demo, submission and team (8.10, 8.11)
@@ -116,7 +116,7 @@ Every breakage point in section 8 of [`BUILD_ABSTRACT.md`](../BUILD_ABSTRACT.md)
 | R-DEMO-01 | Backend down while recording | L | H | C | Pre-warm; stable stack | `?demo=offline` with a precomputed plan bundled in the frontend |
 | R-DEMO-02 | Video over 3 minutes | M | M | C | Follow the script; target 2:45 | Cut section 6 (QR) to 10 s |
 | R-DEMO-03 | Form issues near midnight | M | H | A | Submit by 6 PM Sunday IST | — |
-| R-TEAM-01 | Three different AWS accounts | M | H | A | One account (Prateek's); IAM users for the others | Others work locally against mocks |
+| R-TEAM-01 | Three different AWS accounts | M | H | A | One account (Prateek's); the others invited as team members | Others work locally against mocks |
 | R-TEAM-02 | Frontend blocked waiting for the API | H | M | C | `frontend/src/mocks/*.json` + `VITE_USE_MOCKS=true` | — |
 | R-TEAM-03 | Solver blocked waiting for Lambda | M | M | B | Pure Python + CLI + unit tests; never imports boto3 | — |
 | R-TEAM-04 | Contract drift (someone renames a field) | M | H | All | Sections 5–6 frozen; change process in [`contract.md` §1](contract.md#1-change-control) | — |

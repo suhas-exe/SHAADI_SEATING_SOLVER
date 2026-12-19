@@ -99,8 +99,40 @@ Short records of the decisions that shape the build. Each has a status, its cont
 
 **Context.** "Rules in plain language" is a nice touch (P2), but model access and regional availability are uncertain.
 
-**Decision.** A separate `parseRule` Lambda calls any available Bedrock text model, asks for JSON only, validates it, and always shows the rule for confirmation. If Bedrock is unavailable in ap-south-1, call it in `us-east-1`; if it's unavailable entirely, a regex parser handles "keep X away from Y" and "keep X with Y". Built only if everything else works.
+**Decision.** A separate `parseRule` Lambda calls any available Bedrock text model, asks for JSON only, validates it, and always shows the rule for confirmation. If no model is enabled in the project Region (`ap-southeast-2`; cross-Region calls are blocked, ADR-011), a regex parser handles "keep X away from Y" and "keep X with Y". Built only if everything else works.
 
 **Consequences.**
 - ✅ No P0 work depends on Bedrock.
 - ⚠️ If cut, the write-up mentions it as future work.
+
+## ADR-009: Handlers reach the solver through one adapter (placeholder retired)
+
+**Context.** Lane A must deploy handlers on Friday morning (A-05), before lane B's `solver.api` merges at 2 PM (B-06). Mock JSON alone would prove the deploy but not the storage, versioning and Step Functions flow.
+
+**Decision.** Every handler imports the solver from `backend/handlers/engine.py`. It uses `solver.api` when that package exists; until then it uses `handlers/placeholder_solver.py`, which has the same signatures and returns contract-shaped results from a simple capacity fill (capacity, wheelchair and keep-apart checked; no annealing, warmth or minimal-change RSVP). Once `backend/solver/` merges, the adapter switches over with no handler change; the placeholder is deleted at A-07.
+
+**Status (Fri 18 Dec).** Done. `solver.api` merged (#8), every handler runs on it, and `placeholder_solver.py` is deleted. `engine.py` now imports `solver.api` directly, with no fallback.
+
+**Consequences.**
+- ✅ The whole API (create → solve → RSVP → lock → explain → seat) works end to end on day 1, so Jenny can test against the live API early.
+- ⚠️ While it lived, placeholder plans were valid but not good, and explain reasons said "Placeholder seating" so nobody mistook them for the real solver.
+
+## ADR-010: Node 22 in Amplify
+
+**Context.** The abstract fixes Node 20, which reached end-of-life in April 2026; the frontend uses Vite 8.
+
+**Decision.** `amplify.yml` uses Node 22 LTS, as allowed by the runbook's Node note. Local machines should use Node 22 or later.
+
+**Consequences.**
+- ✅ Supported runtime for Vite 8 and Amplify.
+
+## ADR-011: Region ap-southeast-2 (Sydney), not ap-south-1
+
+**Context.** The abstract fixed `ap-south-1` (Mumbai). Prateek's AWS account was created with the new AWS experience on the Free plan. A project there has exactly one Region, set from the contact address (here `ap-southeast-2`), and Lambda, API Gateway and other Regional resources can't be created anywhere else. Cross-Region calls are blocked too.
+
+**Decision.** Deploy everything to `ap-southeast-2`: the SAM stack (`samconfig.toml`), the Amplify app, and Bedrock if feature 9 is reached. Teammates get console access as team members invited from AWS Settings, not as IAM users. The CLI signs in with `aws login`; no access keys.
+
+**Consequences.**
+- ✅ Deploys work. All services the stack uses (Lambda, API Gateway, Step Functions, DynamoDB, S3, CloudFormation, CloudWatch Logs, Amplify) are on the Free plan's list.
+- ⚠️ Slightly higher latency from India than Mumbai would give (about 100–150 ms more per request). Solve time is dominated by the solver, so the demo is unaffected.
+- ⚠️ Bedrock (P2) must use a model enabled in Sydney; there is no `us-east-1` fallback.

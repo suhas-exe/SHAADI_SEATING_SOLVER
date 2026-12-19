@@ -128,7 +128,7 @@ flowchart LR
 
 ## 8. Assumptions
 
-- About 2.5 days of build time for a team of 3, with one shared AWS account (Prateek's) in **ap-south-1 (Mumbai)**.
+- About 2.5 days of build time for a team of 3, with one shared AWS account (Prateek's) in **ap-southeast-2 (Sydney)**.
 - The hall comes from **3 JSON templates**; users don't draw halls.
 - Tables of 8 and 10 seats.
 - The test data is a **generated 400-guest sample list** with Indian names.

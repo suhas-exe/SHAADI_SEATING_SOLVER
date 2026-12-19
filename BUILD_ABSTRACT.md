@@ -39,7 +39,7 @@ Pull the repo and point your Claude or Gemini coding session at this file and yo
 
 - Team of 3, about 2.5 days: Prateek (backend and AWS, lead), Suhas (solver), Jenny (frontend). Confirmed by Prateek on 17 Dec.
 - Frontend: React + Vite + TypeScript. Backend: Python 3.12 Lambdas.
-- All three have AWS set up. **The team deploys to one AWS account only: Prateek's.** Suhas and Jenny get IAM users in that account if they need console or deploy access. Region **ap-south-1 (Mumbai)**. Bedrock is optional (feature 9).
+- All three have AWS set up. **The team deploys to one AWS account only: Prateek's.** Suhas and Jenny are invited as team members in AWS Settings if they need console access. Region **ap-southeast-2 (Sydney)**: the account uses the new AWS experience, which allows one Region only (docs/DECISIONS.md ADR-011). Bedrock is optional (feature 9).
 - Hall comes from **3 JSON templates**, not drawn by the user.
 - Tables of 8 and 10 seats.
 - Test data: a **generated 400-guest sample list** with Indian names.
@@ -211,9 +211,9 @@ Check this list whenever something fails.
 ### 8.2 AWS account and permissions
 | What breaks | Symptom | Fallback / fix |
 |---|---|---|
-| No credentials configured | `Unable to locate credentials` | `aws configure` with an IAM user's access key (never commit keys); or use `aws configure sso` |
+| No credentials configured | `Unable to locate credentials` | `aws login` (browser sign-in, no access keys; sessions last 12 h, renewable for 90 days) |
 | IAM role missing permissions | `AccessDenied` in CloudWatch logs | Use SAM policy templates (`DynamoDBCrudPolicy`, `StepFunctionsExecutionPolicy`, `S3CrudPolicy`); never `*` on everything |
-| Wrong region | Resources "not found" | Use `ap-south-1` everywhere: SAM config, the frontend env and the console |
+| Wrong region | Resources "not found" | Use `ap-southeast-2` everywhere: SAM config, the frontend env and the console |
 | Unexpected cost | Bill alert | Set a $5 budget alert on day 1; on-demand DynamoDB; delete the stack after judging |
 | Student verification not done | Can't win | Do it on day 1, before any code |
 
@@ -277,7 +277,7 @@ Check this list whenever something fails.
 ### 8.9 Bedrock (P2 only)
 | What breaks | Symptom | Fallback / fix |
 |---|---|---|
-| Model access not enabled or not in the region | `AccessDeniedException` / model not found | Request model access in the console, or call Bedrock in `us-east-1` from the Lambda. **Fallback:** a regex parser for "keep X away from Y" and "keep X with Y" |
+| Model access not enabled or not in the region | `AccessDeniedException` / model not found | Enable a model in `ap-southeast-2` (cross-Region calls are blocked, ADR-011). **Fallback:** a regex parser for "keep X away from Y" and "keep X with Y" |
 | Model returns bad JSON | Parse error | Ask for JSON only, validate against the rule schema, and always show the rule for confirmation |
 
 ### 8.10 Demo and submission
@@ -290,7 +290,7 @@ Check this list whenever something fails.
 ### 8.11 Team of 3 working in parallel
 | What breaks | Symptom | Fallback / fix |
 |---|---|---|
-| Three different AWS accounts | Frontend points at a backend nobody else can see; double cost | One account (Prateek's) for the deployed stack. Others use IAM users there, or work locally against mocks |
+| Three different AWS accounts | Frontend points at a backend nobody else can see; double cost | One account (Prateek's) for the deployed stack. Others are invited as team members in AWS Settings, or work locally against mocks |
 | Frontend blocked waiting for the API | Jenny idle until Friday night | Jenny builds against `frontend/src/mocks/*.json` (sample plan, explain and seat responses that match section 6) with a `VITE_USE_MOCKS=true` switch |
 | Solver blocked waiting for Lambda | Suhas can't test | The solver is pure Python with a CLI and unit tests; it never imports boto3. Prateek's handlers just call `solver.solve(...)` |
 | Contract drift (someone renames a field) | Integration breaks Friday night | Sections 5 and 6 are frozen. Any change is agreed in the team chat first, then made in this file and in `docs/contract.md` in the same PR |
@@ -316,7 +316,7 @@ Check this list whenever something fails.
 
 | When | Lane A (Prateek) | Lane B (Suhas) | Lane C (Jenny) |
 |---|---|---|---|
-| Thu evening | Repo, `.gitattributes`, lint configs, `docs/contract.md` from sections 5–6; budget alert; Amplify "hello" page live; IAM users for teammates | `generate_sample.py` → `data/sample_wedding.csv`; 3 hall templates | Vite app; mock JSON files from section 6; static SVG hall map from a template |
+| Thu evening | Repo, `.gitattributes`, lint configs, `docs/contract.md` from sections 5–6; budget alert; Amplify "hello" page live; invite teammates as team members in AWS Settings | `generate_sample.py` → `data/sample_wedding.csv`; 3 hall templates | Vite app; mock JSON files from section 6; static SVG hall map from a template |
 | Fri morning | SAM skeleton: HTTP API + CORS, DynamoDB, S3, handlers returning mock data; deployed | Scoring + greedy + annealing + unit tests; CLI under 10 s, 0 hard breaks | Upload/sample screen, warmth colours, score card, guest panel (on mocks) |
 | **Fri 2 PM checkpoint** | Suhas's solver wired into the `solve` Lambda; `curl POST /solve` returns a real plan | Merge solver PR | Share the Amplify preview |
 | Fri afternoon | Step Functions Express (Validate → Solve → CheckRules → Save); fallback 8.3 if it takes over 1 hour | Explain, late RSVP with max 5 moves, conflicts + suggested fixes | Late RSVP form, moved banner and highlight, conflict messages (on mocks) |
@@ -333,7 +333,7 @@ The steps below are the same work in a single sequence, for reference:
 1. **Setup (Thu evening).** Student verification. Repo, `.gitattributes`, `.gitignore`. AWS CLI configured, budget alert. Vite React app deployed on Amplify. **Checkpoint: live "hello" page.**
 2. **Data.** `scripts/generate_sample.py` → `data/sample_wedding.csv` (400 guests, about 60 families, 12 wheelchair users, 6 keep-apart pairs, a mix of sides and ages). 3 hall templates with enough seats (about 450) and accessible tables near the exit. **Checkpoint: files committed.**
 3. **Solver locally (Fri morning).** Score, greedy, annealing, explain, late RSVP, and unit tests. **Checkpoint: the CLI prints a valid plan in under 10 s with 0 hard breaks.**
-4. **Backend (Fri afternoon).** SAM template: HTTP API + CORS, Lambdas, DynamoDB tables, S3 bucket, Step Functions Express. Deploy with `sam build && sam deploy --guided`. **Checkpoint: curl `POST /weddings` then `POST /solve` returns a plan.** (Use the 8.3 fallback if Step Functions takes more than 1 hour.)
+4. **Backend (Fri afternoon).** SAM template: HTTP API + CORS, Lambdas, DynamoDB tables, S3 bucket, Step Functions Express. Deploy with `.\infra\build.ps1` then `sam deploy` (settings in the committed `samconfig.toml`). **Checkpoint: curl `POST /weddings` then `POST /solve` returns a plan.** (Use the 8.3 fallback if Step Functions takes more than 1 hour.)
 5. **Frontend core (Fri night).** Upload/sample screen, hall picker, SVG map with warmth colours, score card, guest panel with reasons. **Checkpoint: the full flow works on the Amplify URL.**
 6. **Stand-out features (Sat morning, freeze at 12:00).** Late RSVP form + moved banner + highlight, conflict messages, lock/move, find-your-seat page with QR.
 7. **Polish (Sat afternoon).** Run the demo flow 3 times from scratch, test on a phone, README with the architecture image, offline demo mode. Bedrock only if everything else works.

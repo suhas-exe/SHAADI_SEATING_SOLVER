@@ -1,0 +1,6 @@
+# Local dev/test only. Lambdas need nothing: boto3 is in the runtime, the solver is stdlib.
+black
+ruff
+pytest
+boto3
+moto[dynamodb,s3]

@@ -1,0 +1,7 @@
+guest_id,name,family_group,side,age_group,wheelchair,keep_apart_with,rsvp
+G1,Dadi Mehta,MEHTA,bride,elderly,no,,yes
+G2,Ravi Mehta,MEHTA,bride,adult,no,G5,yes
+G3,Chhotu Mehta,MEHTA,bride,child,no,,yes
+G4,Anil Rao,RAO,groom,adult,yes,,yes
+G5,Vikram Rao,RAO,groom,adult,no,G2,yes
+G6,Priya Rao,RAO,groom,adult,no,,yes

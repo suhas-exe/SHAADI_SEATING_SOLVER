@@ -1,0 +1,22 @@
+# secrets
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# sam
+.aws-sam/
+backend/handlers/_data/
+# node
+node_modules/
+dist/
+frontend/src/halls/
+# os
+Thumbs.db
+.DS_Store

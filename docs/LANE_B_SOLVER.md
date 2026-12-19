@@ -172,7 +172,7 @@ def parse_rule_text(text: str, guests) -> dict | None   # P2
 - `locked` maps guest id → table id. Locked guests are placed first and **never** moved.
 - `soft` is rounded to 1 decimal in the output only.
 
-**Conflict dict (PROPOSED, OQ-1):**
+**Conflict dict (agreed, OQ-1):**
 ```python
 {"rule": "keep_apart",            # capacity | keep_apart | wheelchair | child_adult | rsvp_move_cap | infeasible_input
  "guestIds": ["G002", "G117"],

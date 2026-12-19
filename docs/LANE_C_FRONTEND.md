@@ -93,7 +93,7 @@ Load them with `import.meta.glob("./halls/*.json", { eager: true })`. Until Suha
 
 `.env.local` (not committed):
 ```
-VITE_API_URL=https://<api-id>.execute-api.ap-south-1.amazonaws.com
+VITE_API_URL=https://<api-id>.execute-api.ap-southeast-2.amazonaws.com
 VITE_USE_MOCKS=true
 ```
 
@@ -119,12 +119,12 @@ frontend/src/
 These mirror [`contract.md`](contract.md). Items marked PROPOSED use the default until the team decides otherwise (Prateek will tell you).
 
 ```ts
-/** Guest as sent in request bodies: CSV column names, string values (PROPOSED, OQ-16). */
+/** Guest as sent in request bodies: CSV column names, string values (agreed, OQ-16). */
 export interface GuestRow {
   guest_id: string; name: string; family_group: string; side: string;
   age_group: string; wheelchair: string; keep_apart_with: string; rsvp: string;
 }
-/** Normalised guest from GET /weddings/{id} (PROPOSED, OQ-3). */
+/** Normalised guest from GET /weddings/{id} (agreed, OQ-3). */
 export interface Guest {
   guest_id: string; name: string; family_group: string;
   side: "bride" | "groom"; age_group: "child" | "adult" | "elderly";
@@ -137,7 +137,7 @@ export interface HallTable { id: string; x: number; y: number; seats: number; ac
 export interface Hall { id: string; name: string; width: number; height: number; features: HallFeature[]; tables: HallTable[] }
 
 export interface Score { hardBreaks: number; soft: number; familiesTogether: number }
-/** PROPOSED, OQ-1 */
+/** Agreed, OQ-1 */
 export interface Conflict {
   rule: "capacity" | "keep_apart" | "wheelchair" | "child_adult" | "rsvp_move_cap" | "infeasible_input";
   guestIds: string[]; tableId: string | null; message: string; suggestedFix: string;
@@ -150,7 +150,7 @@ export interface Plan {
 }
 
 export interface CreateWeddingResponse { weddingId: string; warnings?: { row: number; message: string }[] }
-export interface WeddingFull { weddingId: string; hallId: string; guests: Guest[] }     // PROPOSED, OQ-3
+export interface WeddingFull { weddingId: string; hallId: string; guests: Guest[] }     // agreed, OQ-3
 export interface Explain { guestId: string; tableId: string; reasons: string[] }        // strings (OQ-2)
 export type SeatResult = { name: string; tableId: string }[];
 export interface ApiErrorBody { error: string; detail?: unknown }
@@ -396,9 +396,9 @@ Vitest for `lib/warmth.ts`, `lib/rules.ts`, `lib/csv.ts`, `api/client.ts`; the r
 |---|---|
 | API not ready | Stay on mocks (`VITE_USE_MOCKS=true`) |
 | CORS error in the console | Tell Prateek the exact origin shown; he adds it to the API's `CorsConfiguration` |
-| Calls go to `undefined/solve` | `VITE_API_URL` missing: Prateek sets it in Amplify and **redeploys** |
+| Calls go to `undefined/solve` | `VITE_API_URL` missing at build time: Prateek redeploys with `infra/deploy-frontend.ps1` (it passes the API URL) |
 | `/seat/w_123` gives a 404 or XML | Prateek adds the Amplify rewrite rule |
-| Amplify build red | Check `npm run build` works locally with Node 20; fallback: Prateek drags your `dist` into a manual deploy |
+| Site doesn't show your merged change | The Amplify app uses manual deploys (no Git): ask Prateek to run `infra/deploy-frontend.ps1` after your PR merges |
 | Map laggy | Tables only, names on hover/panel |
 | Drag and drop fiddly | "Move to table" dropdown only |
 | QR points at localhost | Build it from `window.location.origin` on the deployed site |
@@ -414,7 +414,7 @@ Vitest for `lib/warmth.ts`, `lib/rules.ts`, `lib/csv.ts`, `api/client.ts`; the r
 |---|---|---|
 | Decided open questions | Prateek | Thu night |
 | `data/halls/*.json`, `data/sample_wedding.csv`, `data/late_family_sharma.json` | Suhas | Thu night |
-| Amplify app connected to `main` | Prateek | Thu |
+| Amplify app (manual deploys: `infra/deploy-frontend.ps1`, https://main.d22u2xny2qmsek.amplifyapp.com) | Prateek | Fri |
 | `ApiUrl` (mock handlers) | Prateek | Fri AM |
 | Real plan JSON + warmth values for your mocks/tests | Suhas | Fri ~2 PM |
 | All routes live + `VITE_API_URL` set in Amplify | Prateek | **Fri 9 PM** |
