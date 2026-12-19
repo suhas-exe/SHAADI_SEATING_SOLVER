@@ -257,9 +257,11 @@ Exits aren't draughts. Jenny implements the same formula in TypeScript, and the 
 
 ### 7.3 Late RSVP (`rsvp.py`)
 Start from the saved plan. `movable` = existing non-locked guests + the new guests.
-1. **Empty seats first.** Seat the whole family at one table with enough free seats (respecting wheelchair, child and keep-apart; prefer warm tables for elderly members and the correct half). Otherwise split across neighbouring tables with free seats, keeping every child with a family adult. If that gives 0 hard breaks → `moved = []`.
-2. **Minimal moves.** For each candidate table *t* (fewest seats short first): `needed = family size − free(t)`. If `needed ≤ 5`, pick the `needed` non-locked guests at *t* that are cheapest to relocate (singletons first; not elderly, not wheelchair users), move each to the cheapest free seat elsewhere that keeps 0 hard breaks, and score it with the move cost (15 each). Keep the best candidate.
-3. Optionally polish with a short anneal (2,000 steps) over the new and already-moved guests only, rejecting any step that would push moved existing guests above 5.
+1. **Together first (B-12).** For each candidate table *t* (fewest seats short first; accessible only if the family has a wheelchair user): `needed = family size − free(t)`. If `needed ≤ 5`, pick the `needed` non-locked guests at *t* that are cheapest to relocate (not elderly, not wheelchair users), move each to the cheapest free seat elsewhere that keeps 0 hard breaks, and seat the whole family at *t*. Score with the move cost (15 each) and keep the best, so a table with enough free seats (`moved = []`) wins over one that needs moves.
+2. **Split as little as possible**, only when no single table works within 5 moves (a family of 12; or a wheelchair user whose accessible tables are all full). Candidates: the family in free seats across neighbouring tables, keeping every child with a family adult; and, for a wheelchair user, them plus *k* relatives (largest *k* first, children first or adults first) at an accessible table freed as in step 1, with the rest together elsewhere. Pick the fewest tables, then the fewest relatives sitting alone, then the lowest score.
+3. Polish with a short anneal (2,000 steps) over the already-moved guests only, rejecting any step that would push moved existing guests above 5. The late guests stay put, so the polish can't split their family to save a move.
+
+   *Why not pure scoring:* under the frozen penalties a split costs 10 and a move 15, so the score alone would rather split a late family than move one guest. Before B-12 the demo family sat at 3 tables, with the wheelchair grandmother alone.
 4. `moved` = existing guests whose table differs from the previous plan (always ≤ 5). Locked guests never move.
 5. No candidate with 0 hard breaks within 5 moves → return the **previous** plan unchanged, `moved = []`, plus one conflict `{rule: "rsvp_move_cap", suggestedFix: "Add 1 table of 10"}` (OQ-14).
 
