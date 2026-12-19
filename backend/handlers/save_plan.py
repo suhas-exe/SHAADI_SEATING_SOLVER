@@ -18,7 +18,11 @@ def run(inp: dict) -> dict:
     if inp["mode"] != "rsvp":
         plan = {**plan, "moved": []}
     saved = common.save_plan(
-        wedding_id, plan, reason=inp["mode"], new_rows=all_rows if new_rows else None
+        wedding_id,
+        plan,
+        reason=inp["mode"],
+        new_rows=all_rows if new_rows else None,
+        base_version=inp.get("baseVersion"),
     )
     common.archive_plan_csv(saved, all_rows)
     return saved

@@ -11,6 +11,11 @@ import {
   rowErrorSummary,
   validateGuestRows,
 } from "../lib/csv";
+import {
+  getCoupleTitle,
+  setCoupleTitle,
+  UPLOAD_TITLE,
+} from "../lib/coupleTitle";
 import { guestsToRows } from "../lib/guests";
 import { getHalls } from "../lib/halls";
 import type { WeddingState } from "../state/useWedding";
@@ -112,6 +117,10 @@ export function GuestsHall({ ctx, onNavigate }: GuestsHallProps) {
     try {
       // Unfiltered rows (blank ones included) so the server's row numbers match ours.
       const res = await createWedding(hallId, guestRows);
+      // Your own list: don't greet guests with the sample couple's names.
+      if (kind === "upload") setCoupleTitle(res.weddingId, UPLOAD_TITLE);
+      else
+        setCoupleTitle(res.weddingId, getCoupleTitle(current?.weddingId ?? ""));
       if (res.warnings && res.warnings.length > 0) {
         setCreated({ id: res.weddingId, warnings: res.warnings });
         return;

@@ -229,6 +229,18 @@ Run on the **deployed Amplify URL**, in a fresh browser profile, **3 times from 
 
 Covered: sample load (E2E-01); lawn tent picked (E2E-02); 0 rules broken and soft 602.4 (E2E-03); Kamla "Warm zone (warmth 0.84)" and Raju "5 tables away from Mohan Verma" (E2E-04); Sharma family, "4 guests moved. All rules still met." with "Moved from T32 …" (E2E-05); pin, then solve again keeps Kamla at T9, and a move to a full table shows "T1 is full (10/10)." with no `/lock` call (E2E-06); QR image, the seat link with `?hall=`, and the seat page at 375 px with no sideways scroll (E2E-07, browser only); a direct `/w/<id>/map` link after refresh, and the CSV export with BOM and 406 rows (E2E-08). Not covered: E2E-02's "obvious on screen" (a visual check) and E2E-07/MOB-01 with a **real phone camera**: still to do by hand.
 
+### 9.1 Iterative test rounds on the live stack (Sat 19 Dec)
+
+Five rounds of edge and negative tests against the deployed API and site, before the synthetic-data test. 122 automated checks plus one-off probes.
+
+| Round | Checks | Result before fixes | Finding → fix |
+|---|---|---|---|
+| R1 API robustness (bad JSON, bad rows, 601 guests, unknown ids, `/seat` rules, lock, RSVP, parse-rule, CORS) | 56 | 56/56 | F1: very long names (600 × 700 chars) overflowed the DynamoDB item → 500. Now a row error: name ≤ 100, guest_id ≤ 40, family_group ≤ 60, keep_apart_with ≤ 200 characters |
+| R2 Solver and data (3 halls, over capacity, wheelchair limits, child rules, 1 guest, full hall, family of 15, 43-way keep-apart, Devanagari, determinism, lock across re-solve) | 21 | 21/21 | – |
+| R3 Security (XSS through names, family, `?title=` and the stored title; S3 public access; id entropy; `/seat` cap) | 13 + probes | 13/13 | F2: export cells starting with `= + - @` ran as Excel formulas → now prefixed with `'`. F3: no security headers on the site (Amplify setting) |
+| R4 UI (bad and good CSVs, rooftop hall, export, back button, deep links, 375 px on every tab) | 29 | 26/29 | F4: uploaded weddings greeted guests as "Ananya & Rohan" → now "Our wedding · Reception" until edited. F5: a non-CSV file showed a parser message → plain advice |
+| R5 Concurrency (40-request burst, 6 parallel pins, solve + RSVP race) | 4 | 1/4 | F6: parallel saves overwrote each other (5 pins → 1 kept). Saves now write exactly base version + 1; `/lock` re-reads and retries; a stale solve or RSVP is a 409. F7: Lambda concurrency limit 10 → 503s past 10 at once; the client now retries 429/503 for safe calls |
+
 ## 10. Mobile test
 
 | ID | Check | Expected |

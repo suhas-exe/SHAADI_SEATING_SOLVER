@@ -54,19 +54,26 @@ export function parseGuestCsvText(csvText: string): CsvParseResult {
     header: true,
     skipEmptyLines: false,
     transformHeader: (header) =>
-      header.replace(/^\ufeff/, "").trim().toLowerCase(),
+      header
+        .replace(/^\ufeff/, "")
+        .trim()
+        .toLowerCase(),
   });
 
   if (parsed.errors.length > 0 && parsed.data.length === 0) {
     return {
       rows: [],
       missingColumns: [],
-      error: parsed.errors[0].message,
+      error:
+        "Couldn't read this file as a CSV. In Excel, use Save As → CSV UTF-8, then upload that file.",
     };
   }
 
   const fields = (parsed.meta.fields ?? []).map((f) =>
-    f.replace(/^\ufeff/, "").trim().toLowerCase(),
+    f
+      .replace(/^\ufeff/, "")
+      .trim()
+      .toLowerCase(),
   );
   const missingColumns = REQUIRED_GUEST_COLUMNS.filter(
     (col) => !fields.includes(col),
@@ -219,7 +226,9 @@ export function parseLateRsvpCsvRows(text: string): CsvParseResult {
   return { ...result, rows: nonBlankRows(result.rows) };
 }
 
-function escapeCsvCell(value: string): string {
+function escapeCsvCell(raw: string): string {
+  // A cell starting with = + - @ (or a tab/CR) runs as a formula in Excel: keep it text.
+  const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\r\n]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
