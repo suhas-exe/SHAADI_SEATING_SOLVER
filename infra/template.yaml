@@ -166,6 +166,16 @@ Resources:
       Events:
         Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /lock, Method: POST}}
 
+  # P2 (A-13): plain-words rule -> {rule} for confirmation. Regex only, no Bedrock (ADR-008).
+  ParseRuleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.parse_rule.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref WeddingsTable}
+      Events:
+        Api: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /parse-rule, Method: POST}}
+
   # ------------------------------------------------------------------ state machine steps
   ValidateFunction:
     Type: AWS::Serverless::Function

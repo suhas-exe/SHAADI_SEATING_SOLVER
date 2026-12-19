@@ -49,6 +49,10 @@ $seat = @(Invoke-RestMethod "$Api/seat/${wid}?name=sharma" | ForEach-Object { $_
 $fieldsOk = ($seat | ForEach-Object { ($_.PSObject.Properties.Name | Sort-Object) -join "," } | Select-Object -Unique) -eq "name,tableId"
 Check "API-08" ($seat.Count -gt 0 -and $seat.Count -le 10 -and $fieldsOk) "$($seat.Count) matches, fields name,tableId"
 
+# API-09 plain-words rule (P2): the sample's feuding uncles
+$pr = Invoke-RestMethod -Method Post -Uri "$Api/parse-rule" -ContentType $json -Body (@{weddingId = $wid; text = "Keep Raju Verma away from Mohan Verma"} | ConvertTo-Json)
+Check "API-09" ($pr.rule.type -eq "keep_apart" -and ($pr.rule.guestIds -join ",") -eq "G002,G117") "$($pr.rule.type) $($pr.rule.guestIds -join ',')"
+
 # API-04 late RSVP
 $family = Get-Content data\late_family_sharma.json -Raw | ConvertFrom-Json
 $family | Add-Member -NotePropertyName weddingId -NotePropertyValue $wid

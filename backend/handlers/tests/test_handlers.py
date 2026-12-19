@@ -13,6 +13,7 @@ from handlers import (
     get_plan,
     get_wedding,
     lock,
+    parse_rule,
     save_plan,
     seat,
     solve,
@@ -337,3 +338,31 @@ def test_upload_warnings_pass_through_with_field_and_agreed_wording():
         http({"hallId": "lawn_tent", "guests": rows[:1] + [guest("W5", "Clean", "F")]}),
     )
     assert status == 200
+
+
+# --------------------------------------------------------------------------- API-09 (A-13)
+def test_api09_parse_rule_reads_keep_apart_and_keep_together():
+    wid = new_wedding(small_family())
+    for text, kind in [
+        ("Keep Asha Rao away from Mohan Iyer", "keep_apart"),
+        ("keep asha rao with mohan iyer", "keep_together"),
+    ]:
+        status, out, _ = call(parse_rule.handler, http({"weddingId": wid, "text": text}))
+        assert status == 200, out
+        assert out["rule"] == {"type": kind, "guestIds": ["G1", "G3"], "text": text}
+
+
+def test_api09_parse_rule_errors():
+    wid = new_wedding(small_family())
+    # "Rao" matches two guests, so it is refused rather than guessed
+    for text in ["Keep Rao away from Mohan Iyer", "Seat everyone nicely", "x" * 300]:
+        status, out, _ = call(parse_rule.handler, http({"weddingId": wid, "text": text}))
+        assert status == 400 and "two guests" in out["error"], (text, out)
+    status, out, _ = call(parse_rule.handler, http({"weddingId": wid, "text": "  "}))
+    assert status == 400 and "Keep <name> away from <name>" in out["error"]
+    status, out, _ = call(parse_rule.handler, http({"weddingId": wid}))
+    assert status == 400 and "text" in out["error"]
+    status, out, _ = call(
+        parse_rule.handler, http({"weddingId": "w_zzzzzzzz", "text": "Keep A away from B"})
+    )
+    assert status == 404
