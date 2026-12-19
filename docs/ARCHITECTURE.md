@@ -9,12 +9,12 @@ Diagrams are Mermaid; they render on GitHub and in the VS Code Markdown preview.
 
 A serverless web app in one AWS account, region **ap-southeast-2 (Sydney)**:
 
-- **Amplify Hosting** serves the React single-page app, built from the GitHub `main` branch.
+- **Amplify Hosting** serves the React single-page app, built from `main` and uploaded by `infra/deploy-frontend.ps1`.
 - **API Gateway HTTP API** is the single entry point, with CORS for the Amplify URL and `http://localhost:5173`.
 - **Step Functions Express** (started with `StartSyncExecution`) runs the seating workflow, **Validate → Solve → CheckRules → SavePlan**, where each step is a Python 3.12 Lambda.
 - Simple reads (`/plan`, `/explain`, `/seat`) and `/lock` go straight to a Lambda.
 - **DynamoDB** stores weddings and versioned plans; **S3** stores uploads and exports.
-- **Bedrock** (P2 only) turns a sentence into a rule.
+- A regex parser (P2, `/parse-rule`) turns a sentence into a rule. Bedrock is not used (ADR-008).
 
 ## 2. System context
 
@@ -24,15 +24,15 @@ flowchart LR
     coord([Family coordinator])
     guest([Guest on a phone])
     sys[Shaadi Seating Solver]
-    bedrock[(Amazon Bedrock<br/>P2, optional)]
 
     planner -- "import guests, solve, RSVP, lock, export" --> sys
     coord -- "explain seats, plain-language rules" --> sys
     guest -- "scan QR, search name" --> sys
-    sys -- "sentence to rule" --> bedrock
 ```
 
 ## 3. Containers and AWS services
+
+A cleaner picture of the same thing, for the README and the submission: [`img/architecture.png`](img/architecture.png) (source [`img/architecture.mmd`](img/architecture.mmd)).
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
     end
 
     subgraph AWS["AWS account, ap-southeast-2"]
-        amp["Amplify Hosting<br/>main branch"]
+        amp["Amplify Hosting<br/>manual deploy"]
         api["API Gateway<br/>HTTP API + CORS"]
 
         subgraph SFN["Step Functions Express, sync"]
@@ -54,15 +54,13 @@ flowchart LR
         ex[explain λ]
         st[seat λ]
         lk[lock λ]
-        pr["parse_rule λ<br/>P2"]
+        pr["parse_rule λ<br/>P2, regex only"]
 
         wed[("DynamoDB<br/>Weddings")]
         plans[("DynamoDB<br/>Plans")]
         s3[("S3 bucket<br/>uploads, exports")]
         logs[CloudWatch Logs]
     end
-
-    br[(Bedrock)]
 
     spa -- "static files" --- amp
     spa -- "HTTPS, VITE_API_URL" --> api
@@ -93,7 +91,7 @@ flowchart LR
     st --> plans
     lk --> wed
     lk --> plans
-    pr --> br
+    pr --> wed
     SFN --> logs
 ```
 
@@ -277,14 +275,14 @@ Hall templates are not stored in DynamoDB: they ship with the Lambda (`handlers/
 ```mermaid
 flowchart LR
     dev["Developer laptops<br/>Windows, PowerShell"] -- "git push, PR to main" --> gh[GitHub repo]
-    gh -- "webhook on main" --> amp["Amplify build<br/>appRoot frontend, Node 20"]
-    amp --> site["https://main.xxxx.amplifyapp.com"]
+    dev -- "infra/deploy-frontend.ps1<br/>build, zip, upload" --> amp["Amplify Hosting<br/>manual deploy, no Git connection"]
+    amp --> site["https://main.d22u2xny2qmsek.amplifyapp.com"]
     dev -- "infra/build.ps1, sam deploy" --> cfn["CloudFormation stack<br/>shaadi-seating, ap-southeast-2"]
     cfn --> res["HTTP API, Step Functions, Lambdas,<br/>DynamoDB, S3, log groups"]
     site -- "VITE_API_URL" --> res
 ```
 
-- **Frontend** deploys automatically on every merge to `main`. Fallback: run `npm run build` locally and drag the `dist` folder into an Amplify manual deploy.
+- **Frontend** is deployed by lane A from `main` with `.\infra\deploy-frontend.ps1`: `npm ci`, build with `VITE_API_URL`, zip `dist` with forward-slash paths, upload to Amplify and wait for the job. A merge alone does not redeploy. The Amplify app has no Git connection because connecting it needs repo admin rights (runbook §5).
 - **Backend** deploys manually by lane A with SAM from a laptop. Fallback: `aws cloudformation package/deploy`, or console-created Lambdas for the demo.
 - One stack, one account (Prateek's). Suhas and Jenny are invited as team members in AWS Settings if they need console access; only Prateek deploys.
 
@@ -297,7 +295,7 @@ flowchart LR
 | `save_plan` λ | `DynamoDBCrudPolicy` on Weddings and Plans; `S3CrudPolicy` on the bucket |
 | `get_plan`, `get_wedding`, `explain`, `seat` λ | `DynamoDBReadPolicy` on the tables they read |
 | `lock` λ | `DynamoDBCrudPolicy` on Plans; `DynamoDBReadPolicy` on Weddings |
-| `parse_rule` λ (P2) | `bedrock:InvokeModel` on the chosen model ARN only |
+| `parse_rule` λ (P2) | Read Weddings only (regex parser, no Bedrock) |
 | State machine role | `LambdaInvokePolicy` on the 4 step functions; CloudWatch Logs delivery |
 | HTTP API integration role | `StepFunctionsExecutionPolicy` (`states:StartSyncExecution`) on the state machine |
 

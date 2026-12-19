@@ -1,0 +1,61 @@
+%% Source for docs/img/architecture.png (the presentation version of ARCHITECTURE.md §3).
+%% Re-render: npx -p @mermaid-js/mermaid-cli mmdc -i docs/img/architecture.mmd -o docs/img/architecture.png -b white -s 2
+flowchart LR
+    planner(["Planner<br/>browser"])
+    guest(["Guest<br/>phone, scans QR"])
+
+    subgraph AWS["AWS · ap-southeast-2 (Sydney)"]
+        direction LR
+        amp["<b>AWS Amplify Hosting</b><br/>React + TypeScript app"]
+        api["<b>Amazon API Gateway</b><br/>HTTP API · CORS<br/>throttled 10 req/s, burst 20"]
+
+        subgraph SFN["<b>AWS Step Functions</b> · Express, synchronous · each step is a Lambda"]
+            direction LR
+            v["Validate"] --> s["Solve<br/>greedy + annealing<br/>seed 42"] --> c["CheckRules<br/>re-score every plan"] --> sp["SavePlan<br/>new version"]
+        end
+
+        subgraph FN["<b>AWS Lambda</b> · Python 3.12"]
+            direction TB
+            cw["create wedding"]
+            rd["plan · wedding<br/>explain · seat"]
+            lk["lock<br/>pin or move a guest"]
+            pr["parse rule<br/>plain words → rule"]
+        end
+
+        ddb[("<b>Amazon DynamoDB</b><br/>Weddings · Plans<br/>versioned")]
+        s3[("<b>Amazon S3</b><br/>guest lists<br/>plan CSV archive")]
+        logs["<b>Amazon CloudWatch</b><br/>Logs"]
+    end
+
+    planner -- "loads app" --> amp
+    guest -- "loads seat page" --> amp
+    planner -- "HTTPS + JSON" --> api
+    guest -- "GET /seat" --> api
+
+    api -- "POST /solve · POST /rsvp<br/>StartSyncExecution" --> v
+    api -- "POST /weddings" --> cw
+    api -- "GET /plan · /weddings<br/>/explain · /seat" --> rd
+    api -- "POST /lock" --> lk
+    api -- "POST /parse-rule" --> pr
+
+    SFN -- "read wedding,<br/>save plan" --> ddb
+    sp -- "archive CSV" --> s3
+    FN -- "read / write" --> ddb
+    cw -- "guest list" --> s3
+    lk -- "archive CSV" --> s3
+    SFN -.-> logs
+    FN -.-> logs
+
+    classDef person fill:#fff7e6,stroke:#b7791f,color:#3d2b00
+    classDef edge fill:#fdf0e6,stroke:#c2410c,color:#3b1d00
+    classDef compute fill:#fff4e5,stroke:#d97706,color:#3b2500
+    classDef data fill:#eaf1ff,stroke:#2f5bd3,color:#0d1f4d
+    classDef ops fill:#fdeef3,stroke:#be185d,color:#4a0d25
+    class planner,guest person
+    class amp,api edge
+    class v,s,c,sp,cw,rd,lk,pr compute
+    class ddb,s3 data
+    class logs ops
+    style AWS fill:#fafafa,stroke:#555,stroke-dasharray:4 3
+    style SFN fill:#fffaf0,stroke:#d97706
+    style FN fill:#fffaf0,stroke:#d97706
