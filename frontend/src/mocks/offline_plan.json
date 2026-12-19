@@ -1,6 +1,6 @@
 {
   "wedding": {
-    "weddingId": "w_z7jpc4kt",
+    "weddingId": "w_o36x2ydx",
     "hallId": "lawn_tent",
     "guests": [
       {
@@ -4006,7 +4006,7 @@
     ]
   },
   "plan": {
-    "weddingId": "w_z7jpc4kt",
+    "weddingId": "w_o36x2ydx",
     "version": 1,
     "assignments": {
       "G001": "T9",
@@ -4414,7 +4414,7 @@
     "conflicts": []
   },
   "rsvpPlan": {
-    "weddingId": "w_z7jpc4kt",
+    "weddingId": "w_o36x2ydx",
     "version": 2,
     "assignments": {
       "G001": "T9",
@@ -4590,7 +4590,7 @@
       "G173": "T4",
       "G174": "T4",
       "G175": "T31",
-      "G176": "T32",
+      "G176": "T13",
       "G177": "T31",
       "G178": "T31",
       "G179": "T24",
@@ -4687,8 +4687,8 @@
       "G273": "T36",
       "G274": "T36",
       "G275": "T36",
-      "G276": "T32",
-      "G277": "T32",
+      "G276": "T11",
+      "G277": "T11",
       "G278": "T32",
       "G279": "T32",
       "G280": "T32",
@@ -4812,19 +4812,19 @@
       "G399": "T27",
       "G400": "T38",
       "G401": "T32",
-      "G402": "T11",
+      "G402": "T32",
       "G403": "T19",
       "G404": "T19",
-      "G405": "T11",
-      "G406": "T11"
+      "G405": "T32",
+      "G406": "T32"
     },
     "locked": [],
     "score": {
       "hardBreaks": 0,
-      "soft": 649.9,
-      "familiesTogether": 31
+      "soft": 696.9,
+      "familiesTogether": 30
     },
-    "moved": ["G122"],
+    "moved": ["G122", "G176", "G276", "G277"],
     "conflicts": []
   },
   "explain": {
@@ -5552,7 +5552,7 @@
       "Cold zone near the door (warmth 0.31)",
       "Sitting with 3 of 4 other Deshpande family members",
       "On the groom's side of the hall",
-      "Moved from T32 to make room for the late guests"
+      "Moved from T32 to make room for the Sharma family"
     ],
     "G123": [
       "Table T30 (10 seats, 9 taken)",
@@ -5852,9 +5852,10 @@
       "On the groom's side of the hall"
     ],
     "G176": [
-      "Table T32 (10 seats, 10 taken)",
+      "Table T13 (10 seats, 10 taken)",
       "Sitting with 0 of 3 other Kulkarni family members",
-      "On the groom's side of the hall"
+      "On the groom's side of the hall",
+      "Moved from T32 to make room for the Sharma family"
     ],
     "G177": [
       "Table T31 (10 seats, 10 taken)",
@@ -6426,14 +6427,18 @@
       "On the groom's side of the hall"
     ],
     "G276": [
-      "Table T32 (10 seats, 10 taken)",
-      "Sitting with all 4 other Qureshi family members",
-      "On the groom's side of the hall, not the bride's"
+      "Table T11 (10 seats, 9 taken)",
+      "Warm zone (warmth 0.81)",
+      "Sitting with 1 of 4 other Qureshi family members",
+      "On the bride's side of the hall",
+      "Moved from T32 to make room for the Sharma family"
     ],
     "G277": [
-      "Table T32 (10 seats, 10 taken)",
-      "Sitting with all 4 other Qureshi family members",
-      "On the groom's side of the hall, not the bride's"
+      "Table T11 (10 seats, 9 taken)",
+      "Warm zone (warmth 0.81)",
+      "Sitting with 1 of 4 other Qureshi family members",
+      "On the bride's side of the hall",
+      "Moved from T32 to make room for the Sharma family"
     ],
     "G278": [
       "Table T32 (10 seats, 10 taken)",
@@ -7157,15 +7162,14 @@
     "G401": [
       "Table T32 (10 seats, 10 taken)",
       "Mild zone (warmth 0.47)",
-      "Sitting with 0 of 5 other Sharma family members",
+      "Sitting with 3 of 5 other Sharma family members",
       "Accessible table, 1 table from the exit",
       "On the groom's side of the hall, not the bride's"
     ],
     "G402": [
-      "Table T11 (10 seats, 10 taken)",
-      "Warm zone (warmth 0.81)",
-      "Sitting with 2 of 5 other Sharma family members",
-      "On the bride's side of the hall"
+      "Table T32 (10 seats, 10 taken)",
+      "Sitting with 3 of 5 other Sharma family members",
+      "On the groom's side of the hall, not the bride's"
     ],
     "G403": [
       "Table T19 (10 seats, 10 taken)",
@@ -7178,18 +7182,16 @@
       "On the bride's side of the hall"
     ],
     "G405": [
-      "Table T11 (10 seats, 10 taken)",
-      "Warm zone (warmth 0.81)",
-      "Sitting with 2 of 5 other Sharma family members",
+      "Table T32 (10 seats, 10 taken)",
+      "Sitting with 3 of 5 other Sharma family members",
       "Sitting with an adult from the Sharma family",
-      "On the bride's side of the hall"
+      "On the groom's side of the hall, not the bride's"
     ],
     "G406": [
-      "Table T11 (10 seats, 10 taken)",
-      "Warm zone (warmth 0.81)",
-      "Sitting with 2 of 5 other Sharma family members",
+      "Table T32 (10 seats, 10 taken)",
+      "Sitting with 3 of 5 other Sharma family members",
       "Sitting with an adult from the Sharma family",
-      "On the bride's side of the hall"
+      "On the groom's side of the hall, not the bride's"
     ]
   }
 }
