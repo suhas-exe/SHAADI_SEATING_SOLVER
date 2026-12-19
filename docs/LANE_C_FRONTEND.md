@@ -283,6 +283,7 @@ Prateek adds the Amplify rewrite rule so these deep links don't 404.
 ### 7.2 Rules (`/w/:id/rules`)
 - **Plain-words rule** (FE-15, P2): `parseRule(id, text)` → a "Check this" card, for example "Keep apart · Raju Verma (G002) and Mohan Verma (G117) · hard rule", with **Add rule** and **Edit**. Nothing is saved before **Add rule**.
 - **Saving a keep-apart pair:** the API has no "save rule" call. **Add rule** creates the wedding again with the pair added to both guests' `keep_apart_with`, then shows a banner on the new wedding's Rules tab. "Keep together" can't be saved yet; the card says to give the guests the same `family_group` in the CSV instead.
+- **A pair that is already a rule** changes nothing: **Add rule** (and the "add a pair" form) shows "X and Y are already kept apart. Nothing to add." and does not create the wedding again, so the current wedding and its plan stay.
 - **Errors:**
   - A 400 shows the server's message plus 'Try "Keep <name> away from <name>" with names from the guest list.'
   - A 404 or 405 means the route isn't deployed: "The plain-words rule reader isn't switched on for this server yet".
@@ -415,6 +416,8 @@ interface OfflineBundle {
 }
 ```
 `solve` → `plan`; `rsvp` → `rsvpPlan`; `explain` → from the map; `seat` → search `wedding.guests` + the current plan; `lock` → update the plan locally.
+
+Offline mode starts **unsolved**, as the server does for a new wedding: after **Load sample wedding** (or an upload) there is no plan until **Run solver**. Until then `getPlan` gives the 404 "No plan yet. Click Solve.", a late RSVP is refused, and `seat` finds nobody. `explain` uses the bundle's reasons only while the guest is still at the bundle's table and not pinned; after a pin or move it describes the guest's current table. `parseRule` reads the main sentence forms locally (`parseRuleLocally`) with exact guest names or ids.
 
 ---
 
