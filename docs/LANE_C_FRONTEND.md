@@ -396,9 +396,9 @@ Vitest for `lib/warmth.ts`, `lib/rules.ts`, `lib/csv.ts`, `api/client.ts`; the r
 |---|---|
 | API not ready | Stay on mocks (`VITE_USE_MOCKS=true`) |
 | CORS error in the console | Tell Prateek the exact origin shown; he adds it to the API's `CorsConfiguration` |
-| Calls go to `undefined/solve` | `VITE_API_URL` missing: Prateek sets it in Amplify and **redeploys** |
+| Calls go to `undefined/solve` | `VITE_API_URL` missing at build time: Prateek redeploys with `infra/deploy-frontend.ps1` (it passes the API URL) |
 | `/seat/w_123` gives a 404 or XML | Prateek adds the Amplify rewrite rule |
-| Amplify build red | Check `npm run build` works locally with Node 20; fallback: Prateek drags your `dist` into a manual deploy |
+| Site doesn't show your merged change | The Amplify app uses manual deploys (no Git): ask Prateek to run `infra/deploy-frontend.ps1` after your PR merges |
 | Map laggy | Tables only, names on hover/panel |
 | Drag and drop fiddly | "Move to table" dropdown only |
 | QR points at localhost | Build it from `window.location.origin` on the deployed site |
@@ -414,7 +414,7 @@ Vitest for `lib/warmth.ts`, `lib/rules.ts`, `lib/csv.ts`, `api/client.ts`; the r
 |---|---|---|
 | Decided open questions | Prateek | Thu night |
 | `data/halls/*.json`, `data/sample_wedding.csv`, `data/late_family_sharma.json` | Suhas | Thu night |
-| Amplify app connected to `main` | Prateek | Thu |
+| Amplify app (manual deploys: `infra/deploy-frontend.ps1`, https://main.d22u2xny2qmsek.amplifyapp.com) | Prateek | Fri |
 | `ApiUrl` (mock handlers) | Prateek | Fri AM |
 | Real plan JSON + warmth values for your mocks/tests | Suhas | Fri ~2 PM |
 | All routes live + `VITE_API_URL` set in Amplify | Prateek | **Fri 9 PM** |

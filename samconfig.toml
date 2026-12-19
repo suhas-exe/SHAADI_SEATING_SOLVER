@@ -14,4 +14,4 @@ confirm_changeset = true
 # Always set this explicitly: on updates SAM reuses a parameter's previous value, not
 # the template default. After the Amplify app exists, change it to the Amplify URL
 # (no trailing slash), e.g. "AmplifyOrigin=https://main.d1abc2xyz.amplifyapp.com".
-parameter_overrides = "AmplifyOrigin=http://localhost:4173"
+parameter_overrides = "AmplifyOrigin=https://main.d22u2xny2qmsek.amplifyapp.com"
