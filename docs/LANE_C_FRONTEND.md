@@ -16,7 +16,7 @@ No copy-pasting: everything is in the repo.
 3. The session can open any other file in `docs/` (for example `contract.md`) when it needs more detail.
 
 Rules for the session:
-- React + Vite + TypeScript, plain SVG for the map. Libraries: `papaparse`, `qrcode`. **No router library, no UI framework, no state library.**
+- React + Vite + TypeScript, a CSS grid of table cards for the map (§8). Libraries: `papaparse`, `qrcode`, and `@fontsource/fraunces` + `@fontsource/inter` (self-hosted fonts, so offline mode makes no network calls). **No router library, no UI framework, no state library.**
 - Windows PowerShell commands.
 - Build against **mocks** (`VITE_USE_MOCKS=true`) until Fri 9 PM. Mocks must match the contract exactly.
 - Commit at each checkpoint on `lane-c-frontend`; open a PR into `main` (Prateek merges).
@@ -28,9 +28,8 @@ Rules for the session:
 
 | Deliverable | Done when |
 |---|---|
-| Home screen | Upload CSV (row errors shown) or "Load sample wedding"; pick 1 of 3 halls |
-| Planner screen | Hall map with warm/cold colours, score card, guest panel with reasons, late RSVP form, moved banner + highlight, conflict messages, lock/move, QR code, export CSV |
-| Seat page | `/seat/:weddingId`: name search → table + spot on the map, phone-friendly |
+| Planner, 6 tabs (§7) | **Guests & hall:** upload CSV (row errors shown) or "Load sample wedding"; pick 1 of 3 halls. **Rules**, **Solve**, **Hall map** (warm/cold colours, reasons, pin/move), **Late RSVP** (moved guests highlighted, conflict messages), **Find your seat** (QR code, print card). Export CSV |
+| Seat page | `/seat/:weddingId`: name search → table, spot on the map and walking directions, phone-friendly |
 | Mocks + offline mode | `VITE_USE_MOCKS=true` works with no backend; `?demo=offline` works on the live site |
 | Demo video | Under 3 minutes (target 2:45), recorded Sunday |
 
@@ -100,16 +99,25 @@ VITE_USE_MOCKS=true
 Structure:
 ```
 frontend/src/
-  main.tsx, App.tsx            path switch (§7)
+  main.tsx, App.tsx            path switch, tabs (§7)
+  index.css                    black-and-gold theme; fonts from @fontsource (no network)
   api/types.ts, api/client.ts
   mocks/*.json
   halls/                       copied, gitignored
-  lib/warmth.ts                warmth + colour (§8)
+  state/useWedding.ts          load wedding + plan once; solve, RSVP, pin, move, explain
+  lib/warmth.ts                warmth (§8)
   lib/rules.ts                 instant hard-rule check (§9)
   lib/csv.ts                   PapaParse wrapper + export
-  pages/Home.tsx, pages/Planner.tsx, pages/Seat.tsx
-  components/HallMap.tsx, Legend.tsx, ScoreCard.tsx, GuestPanel.tsx, GuestSearch.tsx,
-             RsvpForm.tsx, MovedBanner.tsx, ConflictList.tsx, MoveToTable.tsx, QrCard.tsx
+  lib/hallGrid.ts              tables on the hall's row/column grid (§8)
+  lib/planStats.ts             soft score per rule, hard-rule counts, seat stats
+  lib/directions.ts            "Row B · Bride side" + walking steps
+  lib/coupleTitle.ts, lib/guests.ts
+  pages/GuestsHall.tsx, Rules.tsx, Solve.tsx, HallMapPage.tsx, LateRsvp.tsx,
+        FindSeatTab.tsx, PrintCard.tsx, Seat.tsx
+  components/TableGrid.tsx, SeatPanel.tsx, LateFamilyForm.tsx, MapLegend.tsx, QrImage.tsx,
+             EditableTitle.tsx, GuestSearch.tsx, MoveToTable.tsx, ConflictList.tsx,
+             ui/TopNav.tsx, ui/Cards.tsx
+  theme/Ornaments.tsx          SVG mandala and corner ornaments
 ```
 
 ---
@@ -246,60 +254,113 @@ URL-encode path parts: `` `/explain/${encodeURIComponent(id)}/${encodeURICompone
 
 ## 7. Routes and screens
 
-> **Update (19 Dec, gold redesign, Suhas):** the 3 pages below became a 6-tab app in a black-and-gold theme. Routes: `/` (Guests & hall, step 1), `/w/:id/{guests|rules|solve|map|rsvp|seat}`, `/w/:id` (map if a plan exists, else Solve), `/w/:id/qr` (printable QR card), and `/seat/:id?hall=&title=` (guest page, unchanged apart from the optional title). All behaviour in §7.1–7.3 is kept. `src/state/useWedding.ts` holds the shared load and actions; the map is `components/TableGrid.tsx` (table cards on the hall's row/column grid). New:
-> - The Rules tab parses plain-words rules (FE-15). A confirmed keep-apart pair re-creates the wedding with that pair, because the contract has no "save rule" call.
-> - The Solve tab shows the soft score per rule, recomputed in the browser with the frozen penalties.
-> - The seat page gives walking directions.
-> - The couple's title is editable and stored in localStorage.
-
-No router library: read `window.location.pathname` in `App.tsx`, and navigate with `history.pushState` + a state update (also listen to `popstate`).
+No router library: read `window.location.pathname` in `App.tsx`, and navigate with `history.pushState` + a state update (also listen to `popstate`). Every navigation keeps `?demo=offline`.
 
 | Path | Page |
 |---|---|
-| `/` | **Home** |
-| `/w/:weddingId` | **Planner** (PROPOSED route name) |
-| `/seat/:weddingId?hall=<hallId>` | **Seat** (the hall id travels in the URL, so the public page needs no guest data) |
+| `/` | **Guests & hall** (step 1; the other tabs are disabled until a wedding exists) |
+| `/w/:weddingId/:tab` | One of 6 tabs: `guests`, `rules`, `solve`, `map`, `rsvp`, `seat` |
+| `/w/:weddingId` | Opens `map` if the wedding has a plan, else `solve` |
+| `/w/:weddingId/qr` | Printable QR card |
+| `/seat/:weddingId?hall=<hallId>&title=<title>` | **Seat** (public guest page). The hall id travels in the URL, so the page needs no guest data. `title` is optional |
 
 Prateek adds the Amplify rewrite rule so these deep links don't 404.
 
-### 7.1 Home
-- **Upload CSV:** PapaParse (`header: true`, `skipEmptyLines: true`). Strip a BOM from the first header (`\ufeffguest_id` → `guest_id`). Check the required columns `guest_id,name,family_group,side,age_group,wheelchair,keep_apart_with,rsvp` and list any missing ones. Send rows as `GuestRow[]`.
+**Shared state.** `state/useWedding.ts` runs `getWedding(id)` + `getPlan(id)` once per wedding id (404 "No plan yet" → no plan). This is what makes the plan survive a refresh. Every tab reads the same state and calls the same actions: solve, RSVP, pin/unpin, move, and explain (cached per plan version).
+
+**Top bar.** Logo, the 6 tabs, the wedding id, and an "Offline demo" or "Mock API" pill when either is on. **Late RSVP** and **Find your seat** are disabled until there is a plan.
+
+**Couple's title.** Shown on the map, the QR card and the seat page. Default "Ananya & Rohan · Winter reception". It is editable (Edit button), stored in localStorage per wedding, and passed to the seat link as `?title=`.
+
+### 7.1 Guests & hall (`/` or `/w/:id/guests`)
+- **Upload CSV:** drop zone or "Choose file". PapaParse (`header: true`, `skipEmptyLines: true`). Strip a BOM from the first header (`\ufeffguest_id` → `guest_id`). Check the required columns `guest_id,name,family_group,side,age_group,wheelchair,keep_apart_with,rsvp` and list any missing ones. Send rows as `GuestRow[]`.
+- **After a file is read:** a summary bar ("N guests loaded · K rows need fixing"), one card per bad row, and a preview of the first 8 rows. On a 400 response, show `detail` as **Row**, **Field**, **Problem**.
 - **Load sample wedding:** `POST /weddings {hallId, sample: true}`. This is also the fallback if upload breaks before recording.
-- **Hall picker:** 3 halls (`lawn_tent` "Lawn with tent", `banquet_hall`, `rooftop_terrace`, PROPOSED ids), each with a mini map preview.
-- On a 400 response, show `detail` as a table: **Row**, **Field**, **Problem**. On success, go to `/w/{weddingId}`.
+- **Hall cards:** 3 halls (`lawn_tent` "Lawn with tent", `banquet_hall`, `rooftop_terrace`), each with a small grid preview and its table and seat counts. Pick the hall **before** loading guests.
+- **On success** go to **Rules**.
+- **Changing the hall** of an existing wedding asks first, then creates a new wedding with the same guests (`POST /weddings`) and goes to **Solve**. A wedding is tied to one hall.
 
-### 7.2 Planner (`/w/:weddingId`)
-On load: `getWedding(id)` + `getPlan(id)` (404 "No plan yet" → show the map and a **Solve** button). This is what makes the plan survive a refresh.
+### 7.2 Rules (`/w/:id/rules`)
+- **Plain-words rule** (FE-15, P2): `parseRule(id, text)` → a "Check this" card, for example "Keep apart · Raju Verma (G002) and Mohan Verma (G117) · hard rule", with **Add rule** and **Edit**. Nothing is saved before **Add rule**.
+- **Saving a keep-apart pair:** the API has no "save rule" call. **Add rule** creates the wedding again with the pair added to both guests' `keep_apart_with`, then shows a banner on the new wedding's Rules tab. "Keep together" can't be saved yet; the card says to give the guests the same `family_group` in the CSV instead.
+- **Errors:**
+  - A 400 shows the server's message plus 'Try "Keep <name> away from <name>" with names from the guest list.'
+  - A 404 or 405 means the route isn't deployed: "The plain-words rule reader isn't switched on for this server yet".
+- **Also on this tab:**
+  - The 4 hard rules.
+  - The soft rules with their **fixed** penalties: 10 per extra table for a split family; `20 × (1 − warmth)` for elderly guests; 2 for the wrong side; 15 per late-RSVP move; at most 5 moves. These are labels, not sliders; the solver's weights are frozen.
+  - The list of keep-apart pairs in the guest data, with an "add a pair" form.
 
-| Part | Behaviour |
-|---|---|
-| Hall map | §8 |
-| Score card | Hard breaks (green if 0, red otherwise, "0 rules broken"), soft score, families together, seated / total |
-| Solve button | Spinner with "Seating 400 guests…"; then fill the tables |
-| Guest search + panel | Search names (from `WeddingFull`) → select → `explain` → reasons list; also "Pin here" and "Move to table" |
-| Late RSVP form | Family surname, side, then member rows (name, age group, wheelchair). Generate `guest_id`s after the highest existing id (`G401`…) and `family_group` = `SURNAME_<n>`. A "Paste CSV rows" box accepts the same 8 columns (handy for the demo). Submit → `rsvp` |
-| Moved banner | `"{n} guest(s) moved, all rules met"` when `hardBreaks === 0`; moved guests' tables pulse for 3 s and keep an outline; the moved names are listed in the banner |
-| Conflicts | If `conflicts` is non-empty, list each `message` + **Suggested fix:** `suggestedFix` (also for `rsvp_move_cap`: "Add 1 table of 10") |
-| Lock / move | Dropdown "Move to table" (fallback-first) and drag a guest chip onto a table (only if time). Run `checkMove` (§9) **before** calling the API; show the warning at once and don't call `/lock` if it breaks a hard rule. A 409 from the server shows its message. Locked guests show a pin |
-| QR card | `QRCode.toDataURL(\`${window.location.origin}/seat/${weddingId}?hall=${hallId}\`)` + "Copy link". Never hard-code localhost |
-| Export CSV | Client-side: `guest_id,name,family_group,table_id,locked`; prefix `"\ufeff"` so Excel shows names correctly |
-| Layout | Map left, panel right; **below 768 px the panel stacks under the map** |
+### 7.3 Solve (`/w/:id/solve`)
+- **Run solver** (or **Run solver again**) → `solve`. The "Solver run" card lists the 4 workflow steps (Validate guest list, Solve, Check rules, Save plan) and, afterwards, "Finished in X s · plan version N saved". X is measured in the browser; the API doesn't return per-step times.
+- **Stat cards:** hard rules broken (green at 0), soft score, families together, guests seated.
+- **Hard-rule checklist:** counts worked out locally from the plan: capacity, keep-apart pairs, wheelchair users at accessible tables, children with an adult of their family.
+- **Soft-score breakdown:** one bar per soft rule (`lib/planStats.ts`). The bars add up to `plan.score.soft`; this is unit-tested against the offline plan.
+- **Conflicts:** if `conflicts` is non-empty, list each `message` + **Suggested fix:** `suggestedFix`.
+- **Saved plan card:** version and time, **Download plan as CSV** (client-side: `guest_id,name,family_group,table_id,locked`, prefixed with `"\ufeff"` so Excel shows names correctly), and **Open the hall map**.
 
-### 7.3 Seat page (`/seat/:weddingId?hall=…`)
-- Big name input ("Type your name"), at least 2 characters → `seat(id, name)` → a list of `{name, tableId}` (at most 10).
-- Tap a result → that table is highlighted on the hall map (from `?hall=`), and "Your table: T4" is shown large.
-- One column, large tap targets; no other guest data anywhere on this page.
+### 7.4 Hall map (`/w/:id/map`)
+- **Header:** the couple's title (editable), hall name, table and seat counts, and a red **Add late RSVP** button.
+- **Stat cards:** guests seated, hard rules broken, average table fill, families together.
+- **Map:** §8. **Airflow** toggles the warm/cold tint.
+- **Selecting a guest or table:**
+  - Search a name (from `WeddingFull`), or click a table and then a guest in its list.
+  - The **Selected seat** panel shows name, table, row, side and age chips, and "Why this seat" (reasons from `explain`). It also has **Pin here** / **Unpin** and **Move to table**.
+  - A selected table shows its full guest list.
+- **Lock / move:**
+  - Use the "Move to table" dropdown, or drag a guest chip onto a table.
+  - Run `checkMove` (§9) **before** calling the API. Show the warning at once, and don't call `/lock` if the move breaks a hard rule.
+  - A 409 from the server shows its message. Pinned guests show 📌.
+- **Legend:** all seat states, warm and cold, heater, accessible table.
+
+### 7.5 Late RSVP (`/w/:id/rsvp`)
+- **Form:** family surname, side (radio), then member rows (name, age group, wheelchair).
+  - The demo Sharma family of 6 (`data/late_family_sharma.json`) is filled in by default.
+  - `guest_id`s are generated after the highest existing id (`G401`…), and `family_group` is `SURNAME_<n>`.
+  - There's an optional keep-apart field.
+  - A **Paste CSV rows** box accepts the same 8 columns.
+  - **Find seats for N guests** → `rsvp`.
+- **Result:**
+  - A green banner: "Sharma family (6) added. N guests moved. All rules still met." It appears when `hardBreaks === 0`. An `rsvp_move_cap` conflict shows a red banner with its suggested fix ("Add 1 table of 10").
+  - **Tables that changed:** a card per table, showing new, moved and staying guests.
+  - **Who moved, and why:** each moved guest with `T13 → T14` and the reason from `explain`.
+  - A score line: "Score A → B · move cost 15 (N × 15) · K of 5 moves left unused".
+  - **See it on the hall map:** the changed tables pulse 3 times and keep an outline. The new guests' seats are marked "late RSVP" for this session only.
+
+### 7.6 Find your seat (`/w/:id/seat` and `/w/:id/qr`)
+- **QR card:** `QRCode.toDataURL` of `${window.location.origin}/seat/${weddingId}?hall=${hallId}&title=…` (dark on cream, so it scans well), the link with **Copy link**, and the editable title. Never hard-code localhost.
+- **Print card:** opens `/w/:id/qr`, a print-ready card with the couple's title, "Find your seat", the QR code, the link and the hall name.
+
+### 7.7 Seat page (`/seat/:weddingId?hall=…&title=…`)
+- **Search:**
+  - A welcome line with the couple's title and the hall name.
+  - A big name input. At least 2 characters → `seat(id, name)` (debounced) → a list of `{name, tableId}` (at most 10).
+- **Tap a result:**
+  - The table number large (for example "T13").
+  - "Row B · Bride side · next to the heater" (`lib/directions.ts`).
+  - A mini hall map with the table glowing, 3 numbered walking steps from the door, and **Search another name**.
+- **Privacy and layout:** one column, large tap targets, designed for phones first. Footer: "Only names and table numbers are shown". No other guest data anywhere on this page.
+
+**Layout.** The two-column tabs stack into one column below 900 px. The map shrinks its gaps below 768 px.
 
 ---
 
-## 8. Hall map (`HallMap.tsx`, `lib/warmth.ts`)
+## 8. Hall map (`components/TableGrid.tsx`, `lib/hallGrid.ts`, `lib/warmth.ts`)
 
-- `<svg viewBox="0 0 {width} {height}">`, scaled to the container width.
-- **Tables:** circles (radius bigger for 10 seats than 8), fill = warmth colour, label `T4` and `9/10`, ♿ marker if `accessible`, 📌 badge if any locked guest sits there.
-- **Features:** icons/labels for door, heater, exit and stage.
-- **Draw tables only:** no 400 name labels. Names go in a hover tooltip per table and in the side panel. This keeps the map fast.
-- **Highlights:** selected table, a searched guest's table, moved tables (CSS pulse 3 s + outline).
-- **Legend:** gradient from "Cold (near doors)" to "Warm (near heaters)"; the numeric warmth appears on hover (don't rely on colour alone).
+- **Grid:**
+  - The 3 halls are grids, so the map is a CSS grid of **table cards**, not an SVG drawing. `hallGrid(hall)` sorts tables into rows by `y` and columns by `x`: lawn tent 6 × 8, banquet hall 5 × 10, rooftop 6 × 8.
+  - The centre aisle splits the bride half (`x < width / 2`) from the groom half.
+  - Row letters run from the stage (A, at the top) to the entrance (at the bottom, "cold draught").
+  - Bride and groom side labels sit above the columns.
+- **Table cards:**
+  - Label `T4`, `8/10`, a wheelchair icon if `accessible`, and the background tint from warmth (cream = warm, pale blue = cold) while **Airflow** is on.
+  - Heater icons sit on the rows with heaters.
+  - Each card's screen-reader label gives the seats taken and the warmth number, so colour isn't the only cue.
+- **Seat squares:**
+  - One per seat: seated, empty, selected guest, moved (by the last RSVP), and late RSVP.
+  - No 400 name labels on the map; names are in the side panel. This keeps the map fast.
+- **Sizes:** `full` on the Hall map tab, `mini` on the seat page, `tiny` on the hall cards.
+- **Highlights:** the selected table, a searched guest's table, and tables changed by an RSVP (CSS pulse plus outline). Dropping a dragged guest chip on a card starts a move (§7.4).
 
 Warmth must match Suhas's Python to 2 decimals (FE-04):
 ```ts
@@ -364,7 +425,7 @@ Vitest for `lib/warmth.ts`, `lib/rules.ts`, `lib/csv.ts`, `api/client.ts`; the r
 | ID | Check | Expected |
 |---|---|---|
 | FE-01 | `VITE_USE_MOCKS` true / false | True: no network calls. False: calls go to `VITE_API_URL`, never `undefined/solve` |
-| FE-02 | Good CSV, BOM CSV, CSV with 3 bad rows | Planner / works / row-error table |
+| FE-02 | Good CSV, BOM CSV, CSV with 3 bad rows | Rules tab / works / one card per bad row |
 | FE-03 | Load sample wedding | 400 guests |
 | FE-04 | Halls and map | 3 halls; colours + legend; `8/10`; accessible markers; warmth equals Suhas's values to 2 decimals |
 | FE-05 | Score card | All 4 numbers; green at 0 |
