@@ -35,9 +35,8 @@ export function Solve({ ctx, onNavigate }: SolveProps) {
     [guests, hall, plan],
   );
   const soft = useMemo(
-    () =>
-      plan ? softBreakdown(guests, hall, plan, ctx.rsvpResult?.before) : null,
-    [guests, hall, plan, ctx.rsvpResult],
+    () => (plan ? softBreakdown(guests, hall, plan) : null),
+    [guests, hall, plan],
   );
   const families = useMemo(() => familyCount(guests), [guests]);
   const seated = plan ? Object.keys(plan.assignments).length : 0;

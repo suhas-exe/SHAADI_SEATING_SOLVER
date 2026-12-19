@@ -61,7 +61,7 @@ describe("softBreakdown", () => {
     expect(b.family + b.elderly + b.sides).toBeCloseTo(b.total, 6);
   });
 
-  it("adds 15 per moved guest after a late RSVP", () => {
+  it("adds 15 per moved guest after a late RSVP, from plan.moved", () => {
     const late = BUNDLE.rsvpPlan;
     const guests = [
       ...BUNDLE.wedding.guests,
@@ -78,8 +78,11 @@ describe("softBreakdown", () => {
           rsvp: "late" as const,
         })),
     ];
-    const b = softBreakdown(guests, LAWN, late, BUNDLE.plan);
+    const b = softBreakdown(guests, LAWN, late);
+    expect(late.moved.length).toBeGreaterThan(0);
     expect(b.moves).toBe(15 * late.moved.length);
+    // A later pin or solve saves moved: [] and the server drops the move cost.
+    expect(softBreakdown(guests, LAWN, { ...late, moved: [] }).moves).toBe(0);
   });
 });
 

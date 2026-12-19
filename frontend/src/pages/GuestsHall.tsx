@@ -346,8 +346,8 @@ export function GuestsHall({ ctx, onNavigate }: GuestsHallProps) {
                 <tbody>
                   {nonBlankRows(shown)
                     .slice(0, 8)
-                    .map((r) => (
-                      <tr key={r.guest_id}>
+                    .map((r, i) => (
+                      <tr key={`${i}-${r.guest_id}`}>
                         <td className="id">{r.guest_id}</td>
                         <td>{r.name}</td>
                         <td>{r.family_group}</td>

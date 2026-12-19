@@ -25,6 +25,8 @@ export function Seat({ weddingId }: SeatProps) {
   const [selected, setSelected] = useState<Found | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The text the shown results belong to, so "no guest" waits for a real answer.
+  const [searched, setSearched] = useState("");
 
   useEffect(() => {
     const q = query.trim();
@@ -35,7 +37,10 @@ export function Seat({ weddingId }: SeatProps) {
       setError(null);
       try {
         const res = await seat(weddingId, q);
-        if (active) setResults(res);
+        if (active) {
+          setResults(res);
+          setSearched(q);
+        }
       } catch (err) {
         if (active) {
           setError(
@@ -44,6 +49,7 @@ export function Seat({ weddingId }: SeatProps) {
               : "Could not look up your seat.",
           );
           setResults([]);
+          setSearched(q);
         }
       } finally {
         if (active) setLoading(false);
@@ -60,6 +66,7 @@ export function Seat({ weddingId }: SeatProps) {
     if (next.trim().length < 2) {
       setResults([]);
       setError(null);
+      setSearched("");
     }
   }
 
@@ -119,6 +126,7 @@ export function Seat({ weddingId }: SeatProps) {
           {!loading &&
             !error &&
             query.trim().length >= 2 &&
+            searched === query.trim() &&
             results.length === 0 && (
               <p className="muted" style={{ marginTop: "0.8rem" }}>
                 No guest with that name. Try your first name only, or ask an
@@ -156,6 +164,7 @@ export function Seat({ weddingId }: SeatProps) {
               setSelected(null);
               setQuery("");
               setResults([]);
+              setSearched("");
             }}
           >
             Search another name

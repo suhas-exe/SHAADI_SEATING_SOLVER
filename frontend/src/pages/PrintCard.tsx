@@ -16,7 +16,8 @@ export function PrintCard({ ctx, onNavigate }: PrintCardProps) {
   const { couple, event } = splitTitle(title);
   const path = seatPath(weddingId, hall.id, title);
   const url = `${window.location.origin}${path}`;
-  const shortUrl = `${window.location.host}/seat/${weddingId}`;
+  // Typed by hand if the QR code won't scan: keep the hall so the map and directions match.
+  const shortUrl = `${window.location.host}/seat/${weddingId}?hall=${hall.id}`;
 
   return (
     <main className="print-page">

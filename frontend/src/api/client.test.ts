@@ -2,8 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { Plan } from "./types";
 import {
   ApiError,
+  createSample,
   explain,
+  getPlan,
   getWedding,
+  lock,
+  parseRule,
+  parseRuleLocally,
   resetMockState,
   rsvp,
   seat,
@@ -138,5 +143,93 @@ describe("API client", () => {
     expect(exp.reasons.length).toBeGreaterThan(0);
     expect(afterRsvp.moved.length).toBeGreaterThan(0);
     expect(seatHits.some((s) => s.name === "Kamla Devi Sharma")).toBe(true);
+  });
+
+  it("offline: a fresh sample has no plan until Solve, like the server", async () => {
+    resetMockState();
+    const cfg = { offlineDemo: true, mockDelayMs: 0 };
+    const { weddingId } = await createSample("lawn_tent", cfg);
+    await expect(getPlan(weddingId, cfg)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(await seat(weddingId, "kamla", cfg)).toEqual([]);
+    const plan = await solve(weddingId, cfg);
+    expect((await getPlan(weddingId, cfg)).version).toBe(plan.version);
+  });
+
+  it("offline: reasons follow a pinned move instead of the bundle's old table", async () => {
+    resetMockState();
+    const cfg = { offlineDemo: true, mockDelayMs: 0 };
+    const { weddingId } = await createSample("lawn_tent", cfg);
+    const plan = await solve(weddingId, cfg);
+    const from = plan.assignments.G001;
+    expect((await explain(weddingId, "G001", cfg)).reasons[0]).toMatch(
+      new RegExp(`^Table ${from} `),
+    );
+    const to = from === "T11" ? "T12" : "T11";
+    await lock(weddingId, "G001", to, cfg);
+    const after = await explain(weddingId, "G001", cfg);
+    expect(after.tableId).toBe(to);
+    expect(after.reasons[0]).toMatch(new RegExp(`^Table ${to} `));
+  });
+
+  it("offline and mocks: the rule reader reads the sentence, not a fixed answer", async () => {
+    resetMockState();
+    const cfg = { offlineDemo: true, useMocks: true, mockDelayMs: 0 };
+    const { weddingId } = await createSample("lawn_tent", cfg);
+    const apart = await parseRule(
+      weddingId,
+      "Keep Raju Verma away from Mohan Verma",
+      cfg,
+    );
+    expect(apart.rule).toMatchObject({
+      type: "keep_apart",
+      guestIds: ["G002", "G117"],
+    });
+    const other = await parseRule(
+      weddingId,
+      "keep kamla devi sharma apart from G002.",
+      cfg,
+    );
+    expect(other.rule.guestIds).toEqual(["G001", "G002"]);
+    const together = await parseRule(
+      weddingId,
+      "Seat Raju Verma next to Mohan Verma",
+      cfg,
+    );
+    expect(together.rule.type).toBe("keep_together");
+    await expect(
+      parseRule(weddingId, "Seat everyone nicely", cfg),
+    ).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it("parseRuleLocally refuses unknown, repeated and ambiguous names", () => {
+    const g = (guest_id: string, name: string) => ({
+      guest_id,
+      name,
+      family_group: "F_1",
+      side: "bride" as const,
+      age_group: "adult" as const,
+      wheelchair: "no" as const,
+      keep_apart_with: "",
+      rsvp: "yes" as const,
+    });
+    const guests = [
+      g("G1", "Asha Rao"),
+      g("G2", "Asha Rao"),
+      g("G3", "Mohan Iyer"),
+    ];
+    expect(
+      parseRuleLocally("Keep Asha Rao away from Mohan Iyer", guests),
+    ).toBeNull();
+    expect(
+      parseRuleLocally("Keep Nobody away from Mohan Iyer", guests),
+    ).toBeNull();
+    expect(parseRuleLocally("Keep G3 away from Mohan Iyer", guests)).toBeNull();
+    expect(
+      parseRuleLocally("Keep G1 away from Mohan Iyer", guests)?.guestIds,
+    ).toEqual(["G1", "G3"]);
   });
 });
