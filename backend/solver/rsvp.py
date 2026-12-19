@@ -1,15 +1,26 @@
 """Late RSVP with minimal change (LANE_B_SOLVER.md 7.3).
 
 Start from the saved plan; existing guests stay put unless moving them is the only way.
-1. Empty seats first: seat the family in free seats (children always with a family
-   adult). No new hard break -> nobody moves.
-2. Minimal moves: for each candidate table, move the cheapest existing guests away
-   (never locked, wheelchair or elderly guests; each to a seat that breaks no hard
-   rule), seat the family (or its wheelchair user) there, and the rest in free seats.
-   Every moved existing guest costs 15; at most `max_moves` of them. Best plan wins.
-3. A short anneal polishes the new and moved guests only, never exceeding the cap.
+1. Together first: seat the whole family at one table, using its free seats and, if
+   that table is short, moving the cheapest existing guests away (never locked,
+   wheelchair or elderly guests; each to a seat that breaks no hard rule). Every
+   moved existing guest costs 15; at most `max_moves` of them. Best plan wins, so a
+   table with enough free seats (0 moves) beats one that needs moves.
+2. Otherwise (say a family of 12, or a wheelchair user whose accessible tables are all
+   full) the family is split as little as possible. Candidates: the family in free
+   seats across tables (children always with a family adult); and, for a wheelchair
+   user, them plus as many relatives as fit at an accessible table (moving guests as
+   in 1), the rest together nearby. Fewest tables wins, then fewest relatives
+   sitting alone, then the lowest score.
+3. A short anneal polishes the moved guests only, never exceeding the cap. Late
+   guests stay where 1 or 2 put them, so the polish can't split their family to save
+   a move.
 4. Nothing works within the cap -> the previous plan, unchanged, plus an
    `rsvp_move_cap` conflict suggesting "Add 1 table of 10" (OQ-14).
+
+Why together beats fewer moves: under the frozen penalties a split costs 10 and a
+move 15, so pure scoring would leave a late wheelchair grandmother alone at another
+table to save one move. A family arriving together should sit together.
 """
 
 from __future__ import annotations
@@ -89,15 +100,58 @@ def _with_moves(
     return trial
 
 
-def _groups(P: Problem, members: list[int]) -> list[list[int]]:
-    """Whole family; and, for a wheelchair user, just them (plus their children if
-    they are the only adult), so only the accessible seat has to be freed."""
-    groups = [list(members)]
+def _best_at_one_table(
+    st: State,
+    members: list[int],
+    group: list[int],
+    target_hard: int,
+    max_moves: int,
+    is_new: set[int],
+) -> State | None:
+    """Best plan with `group` at one table (the rest of `members` in free seats)."""
+    P = st.P
+    tables = [t for t in range(P.T) if not any(P.wc[i] for i in group) or P.acc[t]]
+    tables.sort(key=lambda t: (len(group) - st.free(t), t))
+    best = None
+    for t in tables[:CANDIDATE_TABLES]:
+        c = _with_moves(st, members, group, t, target_hard, max_moves, is_new)
+        if c is not None and _better(c, best, members):
+            best = c
+    return best
+
+
+def _split_key(st: State, members: list[int]) -> tuple[int, int]:
+    """(tables the late family uses, members with no relative at their table)."""
+    at: dict[int, int] = {}
+    for i in members:
+        at[st.assign[i]] = at.get(st.assign[i], 0) + 1
+    return len(at), sum(1 for i in members if at[st.assign[i]] == 1)
+
+
+def _better(c: State, best: State | None, members: list[int]) -> bool:
+    """Fewest tables for the late family, then fewest members alone, then lowest total."""
+    if best is None:
+        return True
+    a, b = _split_key(c, members), _split_key(best, members)
+    return a < b or (a == b and c.total < best.total - 1e-9)
+
+
+def _part_groups(P: Problem, members: list[int]) -> list[list[int]]:
+    """For a family with a wheelchair user: them plus k relatives, largest k first,
+    taking children first or adults first, so only an accessible table has to be
+    (partly) freed. The rest of the family sits elsewhere."""
     wc = [i for i in members if P.wc[i]]
-    if wc and len(wc) < len(members):
-        kids = [i for i in members if P.child[i]]
-        others = [i for i in members if P.grown[i] and not P.wc[i]]
-        groups.append(wc + (kids if kids and not others else []))
+    if not wc or len(wc) == len(members):
+        return []
+    kids = [i for i in members if P.child[i] and not P.wc[i]]
+    adults = [i for i in members if not P.child[i] and not P.wc[i]]
+    groups, seen = [], set()
+    for k in range(len(kids) + len(adults) - 1, -1, -1):
+        for order in (kids + adults, adults + kids):
+            group = wc + order[:k]
+            if frozenset(group) not in seen:
+                seen.add(frozenset(group))
+                groups.append(group)
     return groups
 
 
@@ -133,26 +187,20 @@ def rsvp(
     for f in order:
         members = families[f]
         target_hard = st.hard - len(members)  # same breaks as before, family seated
-        trial = _seat_in_free_seats(st, members, target_hard)
+        trial = _best_at_one_table(st, members, members, target_hard, max_moves, is_new)
         if trial is None:
-            best = None
-            for group in _groups(P, members):
-                tables = [t for t in range(P.T) if not any(P.wc[i] for i in group) or P.acc[t]]
-                tables.sort(key=lambda t: (len(group) - st.free(t), t))
-                for t in tables[:CANDIDATE_TABLES]:
-                    c = _with_moves(st, members, group, t, target_hard, max_moves, is_new)
-                    if c is not None and (best is None or c.total < best.total - 1e-9):
-                        best = c
-            trial = best
+            trial = _seat_in_free_seats(st, members, target_hard)
+            for group in _part_groups(P, members):
+                c = _best_at_one_table(st, members, group, target_hard, max_moves, is_new)
+                if c is not None and _better(c, trial, members):
+                    trial = c
         if trial is None:
             return _rejected(guests, hall, prev_plan, P, members, max_moves)
         st = trial
 
     if POLISH_STEPS:
         movable = sorted(
-            i
-            for i in range(len(P.guests))
-            if i in is_new or (P.prev[i] >= 0 and st.assign[i] != P.prev[i])
+            i for i in range(len(P.guests)) if P.prev[i] >= 0 and st.assign[i] != P.prev[i]
         )
         best, _ = anneal(
             st, random.Random(seed), POLISH_STEPS, 1.0, movable=movable, max_moved=max_moves

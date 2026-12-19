@@ -377,6 +377,53 @@ def test_st_rsvp_04_demo_case(sample_guests, lawn_tent, lawn_plan):
         assert "Moved from" in " ".join(reasons) and "Sharma family" in " ".join(reasons)
 
 
+def test_rsvp_together_beats_a_free_seat_split():
+    """3 tables of 8, 6 solo guests at each: a late family of 3 could take free seats
+    at two tables with no moves, but one move seats them together (B-12)."""
+    hall = grid_hall(3)
+    existing = guests_from([g(f"E{i}", "") for i in range(18)])
+    prev = {"assignments": {f"E{i}": f"T{i // 6 + 1}" for i in range(18)}, "locked": []}
+    prev["score"] = api.score_plan(existing, hall, prev)["score"]
+    guests = guests_from(api.guests_to_rows(existing) + [g(f"N{i}", "NEW") for i in range(3)])
+    out = api.rsvp(guests, hall, prev, guests[18:])
+    assert out["score"]["hardBreaks"] == 0 and out["conflicts"] == []
+    assert len(out["moved"]) == 1
+    assert len({out["assignments"][f"N{i}"] for i in range(3)}) == 1
+
+
+def test_rsvp_wheelchair_user_not_left_alone_when_accessible_tables_are_full():
+    """The only accessible table is full: freeing 6 seats there breaks the 5-move cap,
+    so the family splits over 2 tables, with a relative beside the wheelchair user."""
+    hall = grid_hall(3, accessible=("T1",))
+    existing = guests_from([g(f"E{i}", "") for i in range(12)])
+    tables = ["T1"] * 8 + ["T2"] * 2 + ["T3"] * 2
+    prev = {"assignments": {f"E{i}": t for i, t in enumerate(tables)}, "locked": []}
+    prev["score"] = api.score_plan(existing, hall, prev)["score"]
+    family = [g("W", "SHARMA_9", age="elderly", wc="yes")]
+    family += [g(f"A{i}", "SHARMA_9") for i in range(3)]
+    family += [g(f"C{i}", "SHARMA_9", age="child") for i in range(2)]
+    guests = guests_from(api.guests_to_rows(existing) + family)
+    out = api.rsvp(guests, hall, prev, guests[12:])
+    assert out["score"]["hardBreaks"] == 0 and out["conflicts"] == []
+    assert 1 <= len(out["moved"]) <= 5
+    seats = {x.guest_id: out["assignments"][x.guest_id] for x in guests[12:]}
+    assert seats["W"] == "T1" and len(set(seats.values())) == 2
+    assert all(list(seats.values()).count(t) >= 2 for t in seats.values())
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("hall_id", HALL_IDS)
+def test_rsvp_demo_family_split_at_most_once_nobody_alone(sample_guests, hall_id):
+    hall = api.load_hall(HALLS / f"{hall_id}.json")
+    plan = api.solve(sample_guests, hall)
+    guests, new = late_family(sample_guests)
+    out = api.rsvp(guests, hall, plan, new)
+    assert out["score"]["hardBreaks"] == 0 and len(out["moved"]) <= 5
+    seats = [out["assignments"][x.guest_id] for x in new]
+    assert len(set(seats)) <= 2
+    assert all(seats.count(t) >= 2 for t in seats)
+
+
 # --------------------------------------------------------------------------- explain
 
 

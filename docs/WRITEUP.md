@@ -35,7 +35,7 @@ Shaadi Seating Solver turns a guest list and a hall layout into a seating plan t
 
 | Service | Role |
 |---|---|
-| **AWS Amplify Hosting** | Builds and serves the React + TypeScript app from GitHub on every merge |
+| **AWS Amplify Hosting** | Serves the React + TypeScript app, uploaded as a build by a deploy script (`infra/deploy-frontend.ps1`) |
 | **Amazon API Gateway (HTTP API)** | One HTTPS front door with CORS; sends solves straight into Step Functions |
 | **AWS Step Functions (Express, synchronous)** | Runs the seating workflow: **Validate → Solve → CheckRules → SavePlan**, returning the plan in the same request |
 | **AWS Lambda (Python 3.12)** | Each workflow step, plus fast reads: plan, explain, seat lookup, lock |
@@ -53,7 +53,7 @@ A pure-Python solver (standard library only, so it runs the same on a laptop and
 - **Greedy start** in priority order: pinned guests, wheelchair users, keep-apart pairs, elderly guests to the warmest tables, families from largest to smallest, then everyone else.
 - **Simulated annealing** for at most 20,000 steps or 8 seconds, moving or swapping guests and rescoring only the two tables each step touches.
 - **Fixed random seed**, so the same input always gives the same plan.
-- **Results on the 400-guest sample** (394 attending, on the lawn-with-tent hall): **under 1 second** on a laptop for all 20,000 steps, **0 hard breaks**, **31 of the 60 families with 2 or more guests** fully together. Late Sharma family of 6: **1 guest moved**, still 0 hard breaks, re-planned in under 0.1 seconds.
+- **Results on the 400-guest sample** (394 attending, on the lawn-with-tent hall): **under 1 second** on a laptop for all 20,000 steps, **0 hard breaks**, **31 of the 60 families with 2 or more guests** fully together. Late Sharma family of 6 (a wheelchair grandmother, 3 adults, 2 children): **4 guests moved**, still 0 hard breaks, re-planned in under 0.2 seconds. The family sits at 2 tables: the grandmother, one parent and both children at an accessible table, the other 2 adults together nearby, because every accessible table was full and seating all 6 there would have taken 6 moves. On the rooftop hall the whole family sits at one table after 2 moves.
 - **All 3 halls:** under 1 second on a laptop and 0 hard breaks on each; 41 of the 60 families with 2 or more guests sit together in the banquet hall and on the rooftop terrace, which have 452 seats to the tent's 408. Cutting to 10,000 steps still gives 0 hard breaks on every hall.
 
 ## Challenges
