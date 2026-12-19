@@ -13,12 +13,12 @@
 | 2 | 0:20–0:45 | Home screen → planner | Click **Load sample wedding** → pick **Lawn with tent** | "We load a 400-guest wedding and pick the lawn with a tent. Tables near the heaters glow warm; tables by the doors are cold. 'Away from the draught' is now something you can see." |
 | 3 | 0:45–1:15 | Tables fill; score card | Click **Solve**; let the tables fill; zoom in on the score card | "One click. In under ten seconds, all 400 guests are seated. Zero rules broken: no table over capacity, wheelchair users at accessible tables, every child with an adult from their family, and the uncles apart." |
 | 4 | 1:15–1:40 | Guest panel | Search "Nani" → click; then search the first uncle → click | "Click any guest to see why they sit there. Nani: warm zone, warmth 0.82, with five of six Sharma family members. Raju uncle: four tables away from Mohan uncle." |
-| 5 | 1:40–2:10 | Late RSVP form → banner → flashing tables | Open **Late RSVP** → paste the Sharma family of 6 → **Add family** | "The night before, the Sharma family of six RSVPs. Most tools would reshuffle everyone. We move as few people as possible." (banner appears) "Three guests moved, all rules met. Everyone else keeps their seat." |
+| 5 | 1:40–2:10 | Late RSVP form → banner → flashing tables | Open **Late RSVP** → paste the Sharma family of 6 → **Add family** | "The night before, the Sharma family of six RSVPs. Most tools would reshuffle everyone. We move as few people as possible." (banner appears) "Four guests moved, all rules met. Shanti Devi, in her wheelchair, sits with her son and both grandchildren. Everyone else keeps their seat." |
 | 6 | 2:10–2:30 | Phone screen recording | Scan the QR code on the planner screen → type a name → table highlighted | "On the day, guests scan a QR code at the entrance, type their name, and see their table on the map." |
 | 7 | 2:30–2:45 | Architecture diagram (from `ARCHITECTURE.md` §3) | — | "Built on AWS: Amplify hosts the app; API Gateway sends solves to a Step Functions Express workflow of Python Lambdas, which validate, solve, check every rule and save to DynamoDB, with S3 for uploads and exports." |
 
 Notes:
-- The numbers in the voice-over ("three guests moved", "four tables away", "0.82") must be **re-read from the actual run** and the script updated before recording. Because the seed is fixed, they are the same on every run with the same data.
+- The numbers in the voice-over ("four guests moved", "four tables away", "0.82") must be **re-read from the actual run** and the script updated before recording. Because the seed is fixed, they are the same on every run with the same data.
 - If the Step Functions fallback (ADR-001) was used, change line 7 to: "...API Gateway calls Python Lambdas that validate, solve, check and save; the Step Functions workflow orchestrates the same steps." Never claim something the deployed build doesn't do.
 - Shot 5 uses `data/late_family_sharma.json`. Keep its contents in a text file to paste from.
 
@@ -45,7 +45,7 @@ Notes:
 
 ## 4. Editing and upload
 
-- Cut dead time between clicks; add captions for the key numbers ("0 rules broken", "3 guests moved").
+- Cut dead time between clicks; add captions for the key numbers ("0 rules broken", "4 guests moved").
 - Final length **2:45 ± 10 s**; check it's under 3:00 in the exported file.
 - Upload (YouTube unlisted or as the form asks); open the link in a private window to confirm it plays.
 - Put the link in the README and the write-up.
