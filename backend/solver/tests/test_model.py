@@ -266,3 +266,12 @@ def test_guest_is_immutable():
     assert isinstance(g, Guest)
     with pytest.raises(AttributeError):
         g.name = "x"  # type: ignore[misc]
+
+
+def test_ut_imp_long_cells_are_row_errors_not_crashes():
+    """Test round R1 (F1): 600 x 700-char names overflowed one DynamoDB item -> 500."""
+    _, _, errors = parse_guests(
+        [row(name="N" * 101), row(guest_id="G" * 41), row(guest_id="G3", name="N" * 100)]
+    )
+    assert [(e["row"], e["field"]) for e in errors] == [(2, "name"), (3, "guest_id")]
+    assert "longer than 100" in errors[0]["message"]

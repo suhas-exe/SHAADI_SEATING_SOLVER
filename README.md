@@ -28,7 +28,7 @@ Measured on the 400-guest sample (394 attending) in the lawn-with-tent hall (42 
 | Hard rules broken | **0** |
 | Families of 2 or more fully together | **31 of 60** |
 | Late Sharma family of 6 (wheelchair grandmother, 3 adults, 2 children) | **4 guests moved**, 0 hard rules broken, family at 2 tables with nobody alone, soft score 602.4 → 696.9 |
-| Tests | 158 backend (pytest), 44 frontend (Vitest), 11 live API checks (`infra/smoke.ps1`), 17 live browser checks (`scripts/ui_demo_run.cjs`) |
+| Tests | 162 backend (pytest), 47 frontend (Vitest), 11 live API checks (`infra/smoke.ps1`), 17 live browser checks (`scripts/ui_demo_run.cjs`) |
 
 Because the random seed is fixed (42), the same input always gives the same plan.
 
@@ -78,7 +78,7 @@ Needs Python 3.12 and Node.js 22 or later. Commands are for PowerShell on Window
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install black ruff pytest boto3 moto
-pytest                                    # 158 tests
+pytest                                    # 162 tests
 
 # Seat the sample wedding from the command line
 cd backend
@@ -88,7 +88,7 @@ cd ..
 # Frontend
 cd frontend
 npm ci
-npm test                                  # 44 tests
+npm test                                  # 47 tests
 $env:VITE_USE_MOCKS = "true"; npm run dev # http://localhost:5173, no backend needed
 ```
 

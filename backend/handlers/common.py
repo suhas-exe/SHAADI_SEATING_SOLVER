@@ -287,15 +287,27 @@ def _latest_version(wedding_id: str) -> int:
 PLAN_FIELDS = ("assignments", "locked", "score", "moved", "conflicts")
 
 
-def save_plan(wedding_id: str, body: dict, reason: str, new_rows: list[dict] | None = None) -> dict:
-    """Write `body` as version n+1 (conditional put, one retry, then 409).
+def save_plan(
+    wedding_id: str,
+    body: dict,
+    reason: str,
+    new_rows: list[dict] | None = None,
+    base_version: int | None = None,
+) -> dict:
+    """Write `body` as the next plan version (conditional put).
+
+    `base_version` is the version `body` was computed from. It is written as exactly
+    base_version + 1: if someone saved in between, `body` is stale, so it is a 409
+    and never a silent overwrite of their change. Without `base_version` (tests),
+    the next free version is used, with one retry.
 
     With `new_rows` (RSVP), the plan and the grown guest list are written in one
     transaction so a plan never refers to guests the wedding doesn't have."""
     from botocore.exceptions import ClientError
 
-    for _ in range(2):
-        version = _latest_version(wedding_id) + 1
+    for _ in range(1 if base_version is not None else 2):
+        base = base_version if base_version is not None else _latest_version(wedding_id)
+        version = int(base) + 1
         plan = {"weddingId": wedding_id, "version": version}
         plan.update({k: body.get(k, [] if k != "score" else {}) for k in PLAN_FIELDS})
         item = {

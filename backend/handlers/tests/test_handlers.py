@@ -366,3 +366,45 @@ def test_api09_parse_rule_errors():
         parse_rule.handler, http({"weddingId": "w_zzzzzzzz", "text": "Keep A away from B"})
     )
     assert status == 404
+
+
+# --------------------------------------------------------------------------- test round R5 (F6)
+def test_stale_base_version_is_409_never_an_overwrite():
+    wid = new_wedding(small_family())
+    body = {"assignments": {}, "locked": [], "score": {}, "moved": [], "conflicts": []}
+    common.save_plan(wid, body, "solve")
+    common.save_plan(wid, body, "lock", base_version=1)  # v2, made from v1
+    with pytest.raises(common.VersionConflict):
+        common.save_plan(wid, {**body, "locked": ["G1"]}, "lock", base_version=1)  # also from v1
+    assert common.latest_plan(wid)["version"] == 2 and common.latest_plan(wid)["locked"] == []
+
+
+def test_parallel_pins_both_land(monkeypatch):
+    """Two pins read the same version: the slower one re-reads and pins on top."""
+    wid = new_wedding(small_family())
+    run_state_machine({"weddingId": wid})
+    real_save = common.save_plan
+    raced = []
+
+    def save_after_a_rival_pin(*args, **kwargs):
+        if not raced:  # a rival pin lands between our read and our write
+            raced.append(1)
+            call(lock.handler, http({"weddingId": wid, "guestId": "G3", "tableId": "T7"}))
+        return real_save(*args, **kwargs)
+
+    monkeypatch.setattr(common, "save_plan", save_after_a_rival_pin)
+    status, plan, _ = call(lock.handler, http({"weddingId": wid, "guestId": "G1", "tableId": "T5"}))
+    assert status == 200 and plan["version"] == 3
+    assert sorted(plan["locked"]) == ["G1", "G3"] and plan["assignments"]["G3"] == "T7"
+
+
+def test_solve_saved_over_a_newer_pin_is_409():
+    """A pin saved while the solver ran is not dropped: SavePlan refuses the stale plan."""
+    wid = new_wedding(small_family())
+    run_state_machine({"weddingId": wid})
+    step = solve.handler(validate.handler({"weddingId": wid}))
+    assert step["baseVersion"] == 1
+    call(lock.handler, http({"weddingId": wid, "guestId": "G1", "tableId": "T5"}))  # v2
+    with pytest.raises(common.VersionConflict):
+        save_plan.handler(check_rules.handler(step))
+    assert common.latest_plan(wid)["locked"] == ["G1"]

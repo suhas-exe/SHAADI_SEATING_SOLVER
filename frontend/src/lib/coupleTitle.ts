@@ -1,5 +1,7 @@
 /** The couple's name and event, shown on the hall map, seat page and QR card. */
 export const DEFAULT_TITLE = "Ananya & Rohan · Winter reception";
+/** Starting title for a wedding made from an uploaded CSV (edit it on the hall map). */
+export const UPLOAD_TITLE = "Our wedding · Reception";
 export const MAX_TITLE = 80;
 
 const key = (weddingId: string) => `shaadi.title.${weddingId}`;

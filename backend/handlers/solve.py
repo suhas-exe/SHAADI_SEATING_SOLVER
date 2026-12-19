@@ -29,7 +29,9 @@ def run(inp: dict) -> dict:
             max_steps=int(os.environ.get("SOLVER_MAX_STEPS", "20000")),
             time_limit=float(os.environ.get("SOLVER_TIME_LIMIT_S", "8")),
         )
-    return {**inp, "plan": plan}
+    # The version this plan was computed from: SavePlan writes exactly the next one,
+    # so a lock or RSVP saved meanwhile is a clean 409, not silently overwritten.
+    return {**inp, "plan": plan, "baseVersion": int(prev["version"]) if prev else 0}
 
 
 def pipeline(inp: dict) -> dict:

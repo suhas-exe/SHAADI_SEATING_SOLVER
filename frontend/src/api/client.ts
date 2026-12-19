@@ -40,7 +40,11 @@ export interface ClientConfig {
   offlineDemo?: boolean;
   mockDelayMs?: number;
   fetchFn?: typeof fetch;
+  /** Waits before each retry of a 429/503 (tests pass [] or small values). */
+  retryDelaysMs?: number[];
 }
+
+const RETRY_DELAYS_MS = [400, 1200, 2500];
 
 function getSearchParams(): URLSearchParams {
   if (typeof window === "undefined") return new URLSearchParams();
@@ -110,16 +114,35 @@ async function httpCall<T>(
 ): Promise<T> {
   const base = getBaseUrl(config?.baseUrl);
   const fetchFn = config?.fetchFn ?? fetch;
-  let res: Response;
-  try {
-    res = await fetchFn(`${base}${path}`, {
+  const send = () =>
+    fetchFn(`${base}${path}`, {
       method,
       headers: body ? { "content-type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
-  } catch {
-    throw new ApiError(
-      "Can't reach the server. Try again, or open ?demo=offline.",
+  // Busy moments (many guests scanning the QR card at once) get 429/503 before
+  // the request runs: wait and retry calls that are safe to repeat. Solve and
+  // RSVP are not retried, since a 503 there can also mean a slow run.
+  const retryable =
+    method === "GET" || path === "/lock" || path === "/parse-rule";
+  const delays = retryable ? (config?.retryDelaysMs ?? RETRY_DELAYS_MS) : [];
+  let res: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await send();
+      if (
+        !(res.status === 429 || res.status === 503) ||
+        attempt >= delays.length
+      )
+        break;
+    } catch {
+      if (attempt >= delays.length)
+        throw new ApiError(
+          "Can't reach the server. Try again, or open ?demo=offline.",
+        );
+    }
+    await new Promise((r) =>
+      setTimeout(r, delays[attempt] * (0.75 + Math.random() / 2)),
     );
   }
 
@@ -127,7 +150,10 @@ async function httpCall<T>(
     Record<string, unknown>;
   if (!res.ok) {
     throw new ApiError(
-      data.error ?? `Request failed (${res.status})`,
+      data.error ??
+        (res.status === 429 || res.status === 503
+          ? "The site is busy right now. Wait a few seconds and try again."
+          : `Request failed (${res.status})`),
       data.detail,
       res.status,
     );

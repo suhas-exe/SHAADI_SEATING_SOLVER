@@ -1,8 +1,13 @@
 """POST /lock: {weddingId, guestId, tableId|null} -> new plan version (OQ-7: no re-solve)."""
 
+import random
+import time
+
 from handlers import common, engine
-from handlers.common import BadRequest, LockConflict, NotFound
+from handlers.common import BadRequest, LockConflict, NotFound, VersionConflict
 from handlers.engine import api
+
+TRIES = 5
 
 
 @common.http_handler
@@ -14,6 +19,22 @@ def handler(event):
         raise BadRequest("Missing field: tableId (use null to unlock)")
     table_id = body["tableId"]
 
+    # A clash means someone saved a newer version while we checked this move:
+    # re-read and apply the lock on top of their plan (parallel pins all land).
+    for attempt in range(TRIES):
+        try:
+            saved, rows = _apply(wedding_id, guest_id, table_id)
+            break
+        except VersionConflict:
+            if attempt == TRIES - 1:
+                raise
+            time.sleep(random.uniform(0.05, 0.2))
+    common.archive_plan_csv(saved, rows)
+    return saved
+
+
+def _apply(wedding_id: str, guest_id: str, table_id):
+    """One read-check-write of the lock, based on the latest plan version."""
     wedding = common.get_wedding(wedding_id)
     rows = wedding["guests"]
     plan = common.require_plan(wedding_id)
@@ -40,6 +61,7 @@ def handler(event):
     new_plan["score"] = result["score"]
     if result["score"].get("hardBreaks", 0) > 0:
         new_plan["conflicts"] = result["conflicts"]
-    saved = common.save_plan(wedding_id, new_plan, reason="lock")
-    common.archive_plan_csv(saved, rows)
-    return saved
+    return (
+        common.save_plan(wedding_id, new_plan, reason="lock", base_version=int(plan["version"])),
+        rows,
+    )

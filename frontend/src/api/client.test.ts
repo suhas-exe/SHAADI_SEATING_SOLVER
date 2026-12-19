@@ -232,4 +232,34 @@ describe("API client", () => {
       parseRuleLocally("Keep G1 away from Mohan Iyer", guests)?.guestIds,
     ).toEqual(["G1", "G3"]);
   });
+
+  it("retries a busy (503/429) seat lookup, but never a solve", async () => {
+    const busy = () => new Response("{}", { status: 503 });
+    const ok = () =>
+      new Response(JSON.stringify([{ name: "Asha", tableId: "T1" }]));
+    const cfg = {
+      useMocks: false,
+      offlineDemo: false,
+      baseUrl: "https://api.example.com",
+      retryDelaysMs: [1, 1],
+    };
+    const seatFetch = vi
+      .fn()
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
+      .mockResolvedValueOnce(ok());
+    await expect(
+      seat("w_1", "As", {
+        ...cfg,
+        fetchFn: seatFetch as unknown as typeof fetch,
+      }),
+    ).resolves.toEqual([{ name: "Asha", tableId: "T1" }]);
+    expect(seatFetch).toHaveBeenCalledTimes(3);
+
+    const solveFetch = vi.fn().mockResolvedValue(busy());
+    await expect(
+      solve("w_1", { ...cfg, fetchFn: solveFetch as unknown as typeof fetch }),
+    ).rejects.toThrow(/busy/);
+    expect(solveFetch).toHaveBeenCalledTimes(1);
+  });
 });

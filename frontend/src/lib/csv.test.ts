@@ -33,7 +33,11 @@ describe("validateGuestRows (FE-02)", () => {
     );
     const errors = validateGuestRows(rows);
     expect(errors).toEqual([
-      { row: 3, field: "side", message: "side must be bride or groom (got 'B')" },
+      {
+        row: 3,
+        field: "side",
+        message: "side must be bride or groom (got 'B')",
+      },
       { row: 4, field: "guest_id", message: "duplicate guest_id G001" },
       { row: 5, field: "name", message: "name is required" },
     ]);
@@ -61,7 +65,11 @@ describe("validateGuestRows (FE-02)", () => {
         "G004,Asha,SHARMA_1,x,adult,no,,yes\n",
     );
     expect(validateGuestRows(rows)).toEqual([
-      { row: 5, field: "side", message: "side must be bride or groom (got 'x')" },
+      {
+        row: 5,
+        field: "side",
+        message: "side must be bride or groom (got 'x')",
+      },
     ]);
     expect(nonBlankRows(rows)).toHaveLength(2);
   });
@@ -114,7 +122,11 @@ describe("guestRowWarnings (server wording, mock mode)", () => {
         "G002,Raju,VERMA_2,groom,adult,no,G999; G001,yes\n",
     );
     expect(guestRowWarnings(rows)).toEqual([
-      { row: 2, field: "age_group", message: "age_group is blank; using adult" },
+      {
+        row: 2,
+        field: "age_group",
+        message: "age_group is blank; using adult",
+      },
       {
         row: 2,
         field: "keep_apart_with",
@@ -187,5 +199,43 @@ describe("CSV utilities", () => {
       out.startsWith("\ufeffguest_id,name,family_group,table_id,locked"),
     ).toBe(true);
     expect(out).toContain('G001,"Kamla Devi, Sharma",SHARMA_1,T4,yes');
+  });
+
+  it("keeps formula-looking names as text in the export", () => {
+    const g = (guest_id: string, name: string): Guest => ({
+      guest_id,
+      name,
+      family_group: "X",
+      side: "bride",
+      age_group: "adult",
+      wheelchair: "no",
+      keep_apart_with: "",
+      rsvp: "yes",
+    });
+    const plan: Plan = {
+      weddingId: "w_x",
+      version: 1,
+      assignments: { G1: "T1", G2: "T1", G3: "T1" },
+      locked: [],
+      score: { hardBreaks: 0, soft: 0, familiesTogether: 1 },
+      moved: [],
+      conflicts: [],
+    };
+    const out = buildExportCsv(
+      [
+        g("G1", '=HYPERLINK("http://x","y")'),
+        g("G2", "@SUM(A1)"),
+        g("G3", "Asha"),
+      ],
+      plan,
+    );
+    expect(out).toContain(`G1,"'=HYPERLINK(""http://x"",""y"")",X,T1,no`);
+    expect(out).toContain("G2,'@SUM(A1),X,T1,no");
+    expect(out).toContain("G3,Asha,X,T1,no");
+  });
+
+  it("explains a file that isn't a CSV in plain words", () => {
+    const res = parseGuestCsvText("\u0000PK\u0003 not a csv");
+    expect(res.error).toMatch(/CSV UTF-8/);
   });
 });

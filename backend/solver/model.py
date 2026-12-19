@@ -31,6 +31,9 @@ AGE_GROUPS = ("child", "adult", "elderly")
 RSVPS = ("yes", "no", "late")
 _YES = {"yes", "y", "true", "1"}
 _NO = {"no", "n", "false", "0"}
+# Longest text per column. Keeps 600 guests well inside one DynamoDB item (400 KB):
+# longer cells were a 500 instead of a row error.
+MAX_LEN = {"guest_id": 40, "name": 100, "family_group": 60, "keep_apart_with": 200}
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +100,10 @@ def parse_guests(rows: list[dict]) -> tuple[list[Guest], list[dict], list[dict]]
         if not any(_cell(raw, c) for c in COLUMNS):
             continue  # blank line (e.g. Excel's trailing ",,,,,,,"): skipped, row number kept
         bad = False
+        for col, limit in MAX_LEN.items():
+            if len(_cell(raw, col)) > limit:
+                errors.append(_issue(row, col, f"{col} is longer than {limit} characters"))
+                bad = True
 
         gid = _cell(raw, "guest_id")
         if not gid:
