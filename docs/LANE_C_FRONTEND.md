@@ -174,7 +174,7 @@ export interface SfnEnvelope {
 | Function | Call | Returns |
 |---|---|---|
 | `createWedding(hallId, guests)` / `createSample(hallId)` | `POST /weddings` `{hallId, guests}` / `{hallId, sample: true}` | `CreateWeddingResponse` |
-| `getWedding(id)` | `GET /weddings/{id}` (PROPOSED) | `WeddingFull` |
+| `getWedding(id)` | `GET /weddings/{id}` (agreed, OQ-3) | `WeddingFull` |
 | `solve(id)` | `POST /solve` `{weddingId}` | `Plan` (after unwrap) |
 | `rsvp(id, guests)` | `POST /rsvp` `{weddingId, guests}` | `Plan` with `moved` |
 | `lock(id, guestId, tableId \| null)` | `POST /lock` | `Plan` (409 if a hard rule breaks) |
@@ -417,7 +417,7 @@ interface OfflineBundle {
 ```
 `solve` → `plan`; `rsvp` → `rsvpPlan`; `explain` → from the map; `seat` → search `wedding.guests` + the current plan; `lock` → update the plan locally.
 
-Offline mode starts **unsolved**, as the server does for a new wedding: after **Load sample wedding** (or an upload) there is no plan until **Run solver**. Until then `getPlan` gives the 404 "No plan yet. Click Solve.", a late RSVP is refused, and `seat` finds nobody. `explain` uses the bundle's reasons only while the guest is still at the bundle's table and not pinned; after a pin or move it describes the guest's current table. `parseRule` reads the main sentence forms locally (`parseRuleLocally`) with exact guest names or ids.
+Offline mode starts **unsolved**, as the server does for a new wedding: after **Load sample wedding** (or an upload) there is no plan until **Run solver**. Until then `getPlan` gives the 404 "No plan yet. Click Solve.", a late RSVP is refused, and `seat` finds nobody. `explain` uses the bundle's reasons only while the guest is still at the bundle's table and not pinned; after a pin or move it describes the guest's current table. **Run solver again** offline replays the bundled plan (there is no solver in the browser), so pins and an added late family are not kept after it; the demo never re-solves after a pin. `parseRule` reads the main sentence forms locally (`parseRuleLocally`) with exact guest names or ids.
 
 ---
 

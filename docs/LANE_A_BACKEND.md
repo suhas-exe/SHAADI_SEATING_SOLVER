@@ -56,7 +56,7 @@ Rules for the session:
 | A-12 | Sat AM | Offline demo bundle for Jenny: create the sample wedding, solve, `GET /weddings`, explain every guest, RSVP the late family; save `{wedding, plan, rsvpPlan, explain}` as `offline_plan.json`. Regenerate with `python scripts/make_offline_bundle.py` (about 5 min against the live API) | A-10 | File handed over |
 | A-13 | Sat AM | `/parse-rule`, **only if everything else works** (P2). ✅ Built regex-only (ADR-008 status) | A-11 | API-09 |
 | — | **Sat 12:00** | **Feature freeze** | | |
-| A-14 | Sat PM | README + architecture image; run the demo flow 3 times from scratch | freeze | E2E checklist ×3 |
+| A-14 | Sat PM | README + architecture image; run the demo flow 3 times from scratch. ✅ README and `docs/img/architecture.png` (#26); E2E ×3 live, 17/17 each (`TEST_PLAN.md` §9) | freeze | E2E checklist ×3 |
 | A-15 | Sun | Final merge, tag `v1.0`, submit **by 18:00** | all | Form submitted |
 
 ---
@@ -222,11 +222,11 @@ Conflict item (agreed, OQ-1): `{rule, guestIds, tableId, message, suggestedFix}`
 | `solve.py` | SF state 2 (also the fallback target) | Load guests + latest plan. `solve` mode: `solver.api.solve(guests, hall, locked=...)`. `rsvp` mode: `solver.api.rsvp(guests, hall, prev_plan, new_guests)`. Output `{weddingId, mode, hallId, newGuests?, plan}`. With `FALLBACK_INLINE=true`, it also runs check + save inline and returns the plan |
 | `check_rules.py` | SF state 3 | `solver.api.score_plan(...)` from scratch; overwrite `score`; if `hardBreaks > 0` and `conflicts` empty → fill conflicts. Guarantees "never a silent bad plan" |
 | `save_plan.py` | SF state 4 | Next version = latest + 1. Conditional `PutItem` (`attribute_not_exists(version)`); on clash, re-read and retry once, then fail. For RSVP, `TransactWriteItems`: new plan + guests appended to `Weddings.guestsJson`. Archive `exports/{weddingId}/v{n}.csv` to S3. Output = the plan JSON (with `weddingId`, `version`) |
-| `lock.py` | `POST /lock` | `tableId` set: `solver.api.check_move(...)`; any breach → 409 with its message; else move the guest, add to `locked`, rescore with `score_plan`, save n+1. `tableId: null`: remove from `locked`, save n+1. No full re-solve (**PROPOSED, OQ-7**) |
+| `lock.py` | `POST /lock` | `tableId` set: `solver.api.check_move(...)`; any breach → 409 with its message; else move the guest, add to `locked`, rescore with `score_plan`, save n+1. `tableId: null`: remove from `locked`, save n+1. No full re-solve (built, OQ-7) |
 | `get_plan.py` | `GET /plan/{weddingId}` | Latest plan (`ScanIndexForward=False, Limit=1`); 404s as above |
 | `get_wedding.py` | `GET /weddings/{weddingId}` | `{weddingId, hallId, guests}` (agreed, OQ-3) |
 | `explain.py` | `GET /explain/{weddingId}/{guestId}` | `solver.api.explain(guests, hall, plan, guest_id)`; 404 for an unknown guest |
-| `seat.py` | `GET /seat/{weddingId}?name=` | Case-insensitive substring on seated guests; ≥ 2 characters (else 400); ≤ 10 results; return **only** `[{name, tableId}]` (PROPOSED, OQ-6) |
+| `seat.py` | `GET /seat/{weddingId}?name=` | Case-insensitive substring on seated guests; ≥ 2 characters (else 400); ≤ 10 results; return **only** `[{name, tableId}]` (built, OQ-6) |
 | `parse_rule.py` (P2) | `POST /parse-rule` | Bedrock: ask for JSON only, validate `{type: keep_apart|keep_together, guestIds, text}`; regex fallback from `solver.api.parse_rule_text` |
 
 Rules for every handler:
@@ -261,7 +261,7 @@ Until B-06 merges (Fri 2 PM), have the handlers return contract-shaped mock JSON
 **`Weddings`** (PK `weddingId` S): `hallId` S, `guestsJson` S (normalised guests), `guestCount` N, `source` S (`sample`/`csv`), `warningsJson` S, `createdAt` S (ISO UTC).
 **`Plans`** (PK `weddingId` S, SK `version` N): `planJson` S, `reason` S (`solve`/`rsvp`/`lock`), `createdAt` S.
 - Latest: `Query(KeyConditionExpression=Key("weddingId").eq(w), ScanIndexForward=False, Limit=1)`.
-- Every solve, successful RSVP and lock writes version n+1 (**PROPOSED, OQ-8**).
+- Every solve, successful RSVP and lock writes version n+1 (built, OQ-8).
 - A 400-guest plan is about 30 to 60 KB (limit 400 KB). If it ever grows past that, put the JSON in S3 and store the key.
 
 **S3:** one private bucket (block all public access, SSE-S3). Keys `uploads/{weddingId}.json` and `exports/{weddingId}/v{n}.csv`. Server-side writes only; the browser never uploads to S3.
@@ -300,7 +300,7 @@ sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-southea
 
 ## 8. Open questions: you run this decision on Thursday
 
-Post this list in the team chat; until a decision is made, everyone builds with the proposed default. ★ = blocks Fri 9 PM; ✅ = agreed 18 Dec (OQ-1, 3, 12, 14, 16). After deciding, update [`contract.md` §9](contract.md#9-open-questions) and remove the PROPOSED markers.
+Post this list in the team chat; until a decision is made, everyone builds with the proposed default. ★ = blocks Fri 9 PM; ✅ = agreed 18 Dec (OQ-1, 3, 12, 14, 16); all the others were built as proposed (see `contract.md` §9). After deciding, update [`contract.md` §9](contract.md#9-open-questions) and remove the PROPOSED markers.
 
 | ID | Question | Proposed default |
 |---|---|---|

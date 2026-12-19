@@ -24,11 +24,11 @@ Measured on the 400-guest sample (394 attending) in the lawn-with-tent hall (42 
 | | Result |
 |---|---|
 | Solver time on a laptop | **0.11 s** (`python -m solver`) |
-| Whole solve request on the live API | **about 5 s** (API Gateway → Step Functions → 4 Lambdas → DynamoDB) |
+| Whole solve request on the live API | **1.1–1.2 s** warm, **about 5 s** on a cold start (API Gateway → Step Functions → 4 Lambdas → DynamoDB) |
 | Hard rules broken | **0** |
 | Families of 2 or more fully together | **31 of 60** |
 | Late Sharma family of 6 (wheelchair grandmother, 3 adults, 2 children) | **4 guests moved**, 0 hard rules broken, family at 2 tables with nobody alone, soft score 602.4 → 696.9 |
-| Tests | 158 backend (pytest), 44 frontend (Vitest) |
+| Tests | 158 backend (pytest), 44 frontend (Vitest), 11 live API checks (`infra/smoke.ps1`), 17 live browser checks (`scripts/ui_demo_run.cjs`) |
 
 Because the random seed is fixed (42), the same input always gives the same plan.
 
@@ -91,6 +91,8 @@ npm ci
 npm test                                  # 44 tests
 $env:VITE_USE_MOCKS = "true"; npm run dev # http://localhost:5173, no backend needed
 ```
+
+To check a deployed site end to end in headless Chrome (17 checks, the whole demo flow), run `cd scripts; npm i --no-save puppeteer-core; cd ..` once, then `node scripts/ui_demo_run.cjs https://main.d22u2xny2qmsek.amplifyapp.com`.
 
 To run the frontend against a deployed API instead, put `VITE_API_URL=<ApiUrl>` and `VITE_USE_MOCKS=false` in `frontend/.env.local`.
 

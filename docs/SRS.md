@@ -88,7 +88,7 @@ There are no accounts and no login (out of scope).
 | FR-IMP-6 | The system shall ignore a `keep_apart_with` link to a guest that does not exist and add a warning. |
 | FR-IMP-7 | A "Load sample wedding" control shall create a wedding from the 400-guest sample bundled on the server (`{hallId, sample:true}`), with no file needed. |
 | FR-IMP-8 | Validation shall stop early when guests exceed seats, with a message such as "420 guests, 400 seats. Add 2 tables of 10". |
-| FR-IMP-9 | Guests with `rsvp = no` shall be kept in the list but not seated. **PROPOSED — needs team agreement** ([contract.md OQ-10](contract.md#9-open-questions)). |
+| FR-IMP-9 | Guests with `rsvp = no` shall be kept in the list but not seated. Built as proposed ([contract.md OQ-10](contract.md#9-open-questions)). |
 
 ### 3.2 Hall map (feature 2, P0)
 | ID | Requirement |

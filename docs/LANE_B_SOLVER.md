@@ -105,7 +105,7 @@ G002,Raju Verma,VERMA_2,groom,adult,no,G117,yes
 }
 ```
 
-Make 3 files in `data/halls/`. Ids (**PROPOSED, OQ-11**): `lawn_tent`, `banquet_hall`, `rooftop_terrace`. Each needs:
+Make 3 files in `data/halls/`. Ids (built, OQ-11): `lawn_tent`, `banquet_hall`, `rooftop_terrace`. Each needs:
 - Tables of **8 and 10** seats, ids `T1`, `T2`, …, not overlapping (keep about 100 units between table centres).
 - About **450 seats** (see the demo tuning note below for `lawn_tent`).
 - At least 2 heaters, 1 door, 1 exit, 1 stage, placed so there are clearly warm and clearly cold tables.

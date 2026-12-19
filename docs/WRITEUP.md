@@ -1,8 +1,8 @@
 # Shaadi Seating Solver
 
-*Draft write-up for the WeMakeDevs AWS Winter hackathon. Owner: Suhas (lane B); finalise on Sunday. Replace every `[TBD]` with a measured value; don't submit targets as results.*
+*Write-up for the WeMakeDevs AWS Winter hackathon.*
 
-**Live app:** [TBD Amplify URL] · **Demo video:** [TBD link] · **Repo:** https://github.com/suhas-exe/SHAADI_SEATING_SOLVER
+**Live app:** https://main.d22u2xny2qmsek.amplifyapp.com · **Demo video:** [TBD link] · **Repo:** https://github.com/suhas-exe/SHAADI_SEATING_SOLVER
 **Team:** Prateek, Suhas, Jenny
 
 ---
@@ -17,17 +17,18 @@ Everyone wants the same warm tables. Then, the night before, a family RSVPs late
 
 Shaadi Seating Solver turns a guest list and a hall layout into a seating plan that meets every hard rule, in seconds, and keeps it stable when things change.
 
-1. **Load the guests:** upload a CSV (bad rows are reported with row numbers) or load a 400-guest sample wedding.
+1. **Load the guests:** upload a CSV (bad rows are reported by row number and field) or load a 400-guest sample wedding.
 2. **See the hall:** pick one of 3 hall templates. Every table is coloured from warm to cold by its distance from heaters and doors, so "away from the draught" is visible.
-3. **Solve:** one click seats everyone. A score card shows rules broken (0 on the sample), the soft score, and how many families sit together.
-4. **Ask why:** click any guest to read why they sit there, in plain words: "Warm zone (warmth 0.82)", "Sitting with 5 of 6 Sharma family members", "4 tables away from Mohan Verma".
-5. **Late RSVP:** add a family and the plan changes as little as possible: **at most 5 existing guests move**, and the app shows exactly who moved.
+3. **Solve:** one click seats everyone. The Solve tab shows the rules broken (0 on the sample), a checklist of every hard rule, the soft score per rule, and how many families sit together.
+4. **Ask why:** click any guest to read why they sit there, in plain words: "Warm zone (warmth 0.84)", "Sitting with 1 of 3 other Sharma family members", "5 tables away from Mohan Verma (keep apart)".
+5. **Late RSVP:** add a family and the plan changes as little as possible: **at most 5 existing guests move**, the family sits together where it can, and the app shows who moved and why ("Moved from T32 to make room for the Sharma family").
 6. **Lock and move:** pin a guest or move them by hand; the app warns at once if that breaks a rule, and the solver never moves a pinned guest.
-7. **Find your seat:** guests scan a QR code, type their name and see their table on the map.
+7. **Rules in plain words:** type "Keep Raju Verma away from Mohan Verma", check what the app understood, and add it as a rule.
+8. **Find your seat:** guests scan a QR code, type their name and see their table number, a mini map and walking directions. They see names and tables only.
 
 ## What makes it different
 
-- **Minimal change, not a reshuffle.** Most seating tools re-solve from scratch, which moves guests who were already told their table. Ours fills empty seats first, and only then moves at most 5 people, chosen to cost the least.
+- **Minimal change, not a reshuffle.** Most seating tools re-solve from scratch, which moves guests who were already told their table. Ours starts from the saved plan and tries to seat the late family together at one table, using empty seats first and moving at most 5 people, chosen to cost the least. It splits the family only if it must, and then as little as possible.
 - **Every seat is explained.** If the rules can't all be met, the app doesn't return a quietly bad plan: it names the clashing rules and suggests a fix ("Add 1 table of 10", "Mark T12 as accessible").
 - **Winter, made visible.** Warmth isn't a hidden weight; it's the colour of every table on the map.
 
@@ -38,12 +39,13 @@ Shaadi Seating Solver turns a guest list and a hall layout into a seating plan t
 | **AWS Amplify Hosting** | Serves the React + TypeScript app, uploaded as a build by a deploy script (`infra/deploy-frontend.ps1`) |
 | **Amazon API Gateway (HTTP API)** | One HTTPS front door with CORS; sends solves straight into Step Functions |
 | **AWS Step Functions (Express, synchronous)** | Runs the seating workflow: **Validate → Solve → CheckRules → SavePlan**, returning the plan in the same request |
-| **AWS Lambda (Python 3.12)** | Each workflow step, plus fast reads: plan, explain, seat lookup, lock |
+| **AWS Lambda (Python 3.12)** | Each workflow step, plus create wedding, the fast reads (plan, wedding, explain, seat lookup), lock and the rule parser |
 | **Amazon DynamoDB** | Weddings and versioned plans (every solve, RSVP and lock is a new version) |
-| **Amazon S3** | Archived uploads and plan exports |
+| **Amazon S3** | Uploaded guest lists and a CSV archive of each saved plan |
+| **Amazon CloudWatch Logs** | Logs for every Lambda and the state machine, kept for 7 days |
 | **AWS SAM** | Everything above as infrastructure as code, in one region (ap-southeast-2) |
 
-The CheckRules step re-scores every plan from scratch before it's saved, so a plan with a broken hard rule can never be saved without its conflicts and suggested fixes. [TBD: if the direct-Lambda fallback was used, describe the deployed path honestly.]
+The CheckRules step re-scores every plan from scratch before it's saved, so a plan with a broken hard rule can never be saved without its conflicts and suggested fixes. The deployed `/solve` and `/rsvp` really do run through Step Functions; the direct-Lambda fallback we planned was never needed. A whole solve request on the live API takes about 1.2 seconds once the Lambdas are warm, and about 5 seconds on a cold start.
 
 ## The solver
 
@@ -58,21 +60,25 @@ A pure-Python solver (standard library only, so it runs the same on a laptop and
 
 ## Challenges
 
-- [TBD, e.g. getting the synchronous Step Functions integration and CORS right on HTTP API]
-- [TBD, e.g. making incremental scoring match full scoring exactly]
-- [TBD, e.g. keeping the late-RSVP change under 5 moves on a nearly full hall]
+- **Step Functions behind an HTTP API, with SAM.** Our first deploy had no CORS at all, because SAM mangled a conditional (`!If`) in the CORS settings. The next update deleted the `/solve` route, because SAM re-imports the API's OpenAPI body over separately declared routes. The fix was to declare `/solve` and `/rsvp` inside the OpenAPI body itself, each with a `StepFunctions-StartSyncExecution` integration.
+- **Keeping a late family together.** Under the frozen penalties a split family costs 10 and a moved guest costs 15, so pure scoring left the wheelchair grandmother of the late Sharma family alone at another table to save one move. The solver now tries "whole family at one table" first, then splits as little as possible, and the polish step can't split the family again.
+- **Explaining a move.** "Moved from T32 to make room for the Sharma family" needs the plan before the RSVP, so the explain call loads the previous plan version, but only for guests that RSVP moved. On the screen, cached explanations had to be cleared whenever a pin or move created a new plan version.
+- **A blank site from a zip file.** On Windows PowerShell 5.1, `Compress-Archive` writes backslashes into zip paths. Amplify stored `assets\index.js` literally, so the page loaded but its JavaScript returned 404. The deploy script now writes forward-slash paths and refuses to upload a zip with a backslash in it.
 - Working as 3 people in parallel for 2.5 days: we froze the data and API contract on day 1 and built against mocks until the integration checkpoints.
 
 ## What's next
 
 - Organiser accounts (Amazon Cognito) instead of link-based access
 - Draw your own hall; more events (mehndi, sangeet)
-- Rules in plain language via Amazon Bedrock [TBD: "shipped" or "next", depending on P2]
+- Smarter plain-language rules via Amazon Bedrock. Today a regex parser reads the common phrasings, and keep-together rules can't be saved from the Rules tab yet
+- A "save rule" API, so adding a rule doesn't create a new wedding link
 - Printable place cards and table signs from the export
 
 ## Try it
 
-1. Open [TBD Amplify URL] → **Load sample wedding** → **Lawn with tent** → **Solve**.
-2. Click a guest to see why they sit there.
-3. Add a late family and watch at most 5 guests move.
-4. Scan the QR code with your phone and find a seat.
+1. Open https://main.d22u2xny2qmsek.amplifyapp.com. On **Guests & hall**, pick **Lawn with tent**, then **Load sample wedding**.
+2. **Solve** → **Run solver**, then **Open the hall map** and search "Kamla" or "Raju" to see why they sit there.
+3. **Late RSVP** → **Find seats for 6 guests**, and watch at most 5 guests move.
+4. **Find your seat**: scan the QR code with your phone and find a seat.
+
+If the backend is down, add `?demo=offline` to the URL to run the app from a bundled copy of a real run.
