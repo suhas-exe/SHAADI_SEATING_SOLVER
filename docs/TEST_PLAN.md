@@ -219,6 +219,16 @@ Run on the **deployed Amplify URL**, in a fresh browser profile, **3 times from 
 | E2E-07 | Scan the QR with a phone, search a name | Table shown and highlighted on the map |
 | E2E-08 | Refresh the page; export CSV | Plan unchanged after refresh; CSV opens in Excel |
 
+**Results, Sat 19 Dec (A-14).** Automated with [`scripts/ui_demo_run.cjs`](../scripts/ui_demo_run.cjs), which clicks through E2E-01 to E2E-08 in a fresh headless Chrome profile on the live Amplify URL and the live API, with 17 checks.
+
+| Run | Checks | Solve | Notes |
+|---|---|---|---|
+| Live 1, 2, 3 (from scratch) | 17/17 each | 1.1–1.2 s | No console errors, page errors or failed requests |
+| `?demo=offline` | 16/17 + 1 skip | 0.3 s | UI-15 skipped: offline "Run solver again" replays the bundled plan (no solver in the browser), so pins aren't kept. Not used in the demo |
+| API smoke (`infra/smoke.ps1`) ×2 | 11/11 each | 4.9 s cold, 1.2 s warm | API-01 to API-11 |
+
+Covered: sample load (E2E-01); lawn tent picked (E2E-02); 0 rules broken and soft 602.4 (E2E-03); Kamla "Warm zone (warmth 0.84)" and Raju "5 tables away from Mohan Verma" (E2E-04); Sharma family, "4 guests moved. All rules still met." with "Moved from T32 …" (E2E-05); pin, then solve again keeps Kamla at T9, and a move to a full table shows "T1 is full (10/10)." with no `/lock` call (E2E-06); QR image, the seat link with `?hall=`, and the seat page at 375 px with no sideways scroll (E2E-07, browser only); a direct `/w/<id>/map` link after refresh, and the CSV export with BOM and 406 rows (E2E-08). Not covered: E2E-02's "obvious on screen" (a visual check) and E2E-07/MOB-01 with a **real phone camera**: still to do by hand.
+
 ## 10. Mobile test
 
 | ID | Check | Expected |

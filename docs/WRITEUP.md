@@ -45,7 +45,7 @@ Shaadi Seating Solver turns a guest list and a hall layout into a seating plan t
 | **Amazon CloudWatch Logs** | Logs for every Lambda and the state machine, kept for 7 days |
 | **AWS SAM** | Everything above as infrastructure as code, in one region (ap-southeast-2) |
 
-The CheckRules step re-scores every plan from scratch before it's saved, so a plan with a broken hard rule can never be saved without its conflicts and suggested fixes. The deployed `/solve` and `/rsvp` really do run through Step Functions; the direct-Lambda fallback we planned was never needed. A whole solve request on the live API takes about 5 seconds.
+The CheckRules step re-scores every plan from scratch before it's saved, so a plan with a broken hard rule can never be saved without its conflicts and suggested fixes. The deployed `/solve` and `/rsvp` really do run through Step Functions; the direct-Lambda fallback we planned was never needed. A whole solve request on the live API takes about 1.2 seconds once the Lambdas are warm, and about 5 seconds on a cold start.
 
 ## The solver
 

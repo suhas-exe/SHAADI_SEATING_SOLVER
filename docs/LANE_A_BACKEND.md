@@ -56,7 +56,7 @@ Rules for the session:
 | A-12 | Sat AM | Offline demo bundle for Jenny: create the sample wedding, solve, `GET /weddings`, explain every guest, RSVP the late family; save `{wedding, plan, rsvpPlan, explain}` as `offline_plan.json`. Regenerate with `python scripts/make_offline_bundle.py` (about 5 min against the live API) | A-10 | File handed over |
 | A-13 | Sat AM | `/parse-rule`, **only if everything else works** (P2). ✅ Built regex-only (ADR-008 status) | A-11 | API-09 |
 | — | **Sat 12:00** | **Feature freeze** | | |
-| A-14 | Sat PM | README + architecture image; run the demo flow 3 times from scratch | freeze | E2E checklist ×3 |
+| A-14 | Sat PM | README + architecture image; run the demo flow 3 times from scratch. ✅ README and `docs/img/architecture.png` (#26); E2E ×3 live, 17/17 each (`TEST_PLAN.md` §9) | freeze | E2E checklist ×3 |
 | A-15 | Sun | Final merge, tag `v1.0`, submit **by 18:00** | all | Form submitted |
 
 ---
