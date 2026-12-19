@@ -83,10 +83,19 @@ export interface RowError {
   message: string;
 }
 
+export interface UploadWarning {
+  row: number;
+  field?: string;
+  message: string;
+}
+
 export interface CreateWeddingResponse {
   weddingId: string;
-  /** Rows accepted with a default; same shape as RowError (agreed with lane B). */
-  warnings?: RowError[];
+  /**
+   * Rows accepted with a default: {row, field, message} (OQ-12). `field` is
+   * optional until lane A's placeholder handler is replaced at A-07.
+   */
+  warnings?: UploadWarning[];
 }
 
 /** PROPOSED, OQ-3 */
