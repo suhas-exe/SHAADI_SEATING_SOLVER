@@ -93,7 +93,7 @@ Handlers import **only** `solver.api`. Nothing in `backend/solver/` imports `bot
 - **Row numbers** count the header as row 1, so the first guest is row 2 (matches Excel). **PROPOSED.**
 - Errors are collected for all rows, not just the first: `{row, field, message}`.
 - `keep_apart_with` is symmetric: A→B implies B→A. Pairs are de-duplicated.
-- **Seating set (PROPOSED, OQ-10):** guests with `rsvp` = `yes` or `late` are seated; `no` is kept but not seated.
+- **Seating set (built, OQ-10):** guests with `rsvp` = `yes` or `late` are seated; `no` is kept but not seated.
 
 ### 3.3 Warmth (computed once per hall load, OQ-4)
 
@@ -124,7 +124,7 @@ Rounded to 2 decimals for display only; full precision inside the solver. Exits 
 | Capacity (H) | Σ over tables of `max(0, seated − seats)` | 1000 each |
 | Keep apart (H) | number of keep-apart pairs at the same table | 1000 each |
 | Wheelchair (H) | wheelchair guests at tables with `accessible: false` | 1000 each |
-| Child with family adult (H) | children at a table with no `adult` **or `elderly`** guest of the same `family_group` (**PROPOSED, OQ-13**) | 1000 each |
+| Child with family adult (H) | children at a table with no `adult` **or `elderly`** guest of the same `family_group` (built, OQ-13) | 1000 each |
 | Family together (S) | Σ over families of `(distinct tables used − 1)` | 10 each |
 | Elderly warm (S) | Σ over elderly guests of `1 − warmth(table)` | × 20 |
 | Sides (S) | guests whose table is on the other side's half | 2 each |
@@ -169,7 +169,7 @@ Input: the previous plan, the existing guests, the new family, the hall. `movabl
 2. **Minimal moves.** For each candidate table *t* (sorted by fewest seats short), `needed = family size − free(t)`. If `needed ≤ 5`, choose `needed` non-locked guests at *t* whose relocation costs least (prefer singletons and guests not elderly or wheelchair users), and move each to the cheapest free seat elsewhere that keeps 0 hard breaks. Score each candidate with the move cost (15 per moved guest); keep the best.
 3. Optionally run a short anneal (`max_steps = 2000`) over the **new guests and already-moved guests only**, with `move_cap = 5`: any step that would make more than 5 existing guests differ from the previous plan is rejected.
 4. `moved` = existing guest ids whose table differs from the previous plan (always ≤ 5).
-5. If no candidate gives 0 hard breaks within 5 moves, return the previous plan with the family **unseated** and a conflict: rule `rsvp_move_cap`, fix "Add 1 table of 10". **PROPOSED:** in that case the response sets `moved = []` and the family is not saved, so the UI can offer the fix.
+5. If no candidate gives 0 hard breaks within 5 moves, return the previous plan with the family **unseated** and a conflict: rule `rsvp_move_cap`, fix "Add 1 table of 10". **Agreed (OQ-14):** in that case the response sets `moved = []` and the family is not saved, so the UI can offer the fix.
 
 ### 3.8 Explain (FR-EXPL-1…2)
 
@@ -208,7 +208,7 @@ Conflict shape (agreed, OQ-1): `{rule, guestIds, tableId, message, suggestedFix}
 ### 3.10 Sample data and halls (`scripts/`, `data/`)
 
 - `scripts/generate_sample.py --seed 42 --out data/sample_wedding.csv`: **400 guests**, about **60 families**, **12 wheelchair users**, **6 keep-apart pairs** (at least one pair of "uncles" for the demo, e.g. Raju Verma and Mohan Verma), a mix of sides and ages, Indian names, and an elderly "Nani" for the demo. Deterministic for a given seed.
-- **3 hall templates** in `data/halls/`, each with about **450 seats** in tables of 8 and 10, at least 2 heaters, at least 1 door, at least 1 exit, a stage, and accessible tables near the exit (enough accessible seats for 12 wheelchair users plus families). Ids (**PROPOSED, OQ-11**): `lawn_tent`, `banquet_hall`, `rooftop_terrace`.
+- **3 hall templates** in `data/halls/`, each with about **450 seats** in tables of 8 and 10, at least 2 heaters, at least 1 door, at least 1 exit, a stage, and accessible tables near the exit (enough accessible seats for 12 wheelchair users plus families). Ids (built, OQ-11): `lawn_tent`, `banquet_hall`, `rooftop_terrace`.
 - A demo family for the late RSVP (the Sharma family of 6) in `data/late_family_sharma.json`: the `POST /rsvp` body **without** `weddingId` (`{"guests": [...]}`); scripts add the id at run time.
 - **Demo tuning (recommended):** under the frozen penalties, a family that fits in empty seats moves nobody (a split costs 10 per table, a move costs 15). To show real minimal moves, make `lawn_tent` nearly full (about 410 seats) so the late family's child and wheelchair user force 1–5 moves. Checked by ST-RSVP-04. Details in [`LANE_B_SOLVER.md` §3.2](LANE_B_SOLVER.md#32-hall-templates-frozen-format).
 
@@ -244,8 +244,8 @@ frontend/
 
 | Path | Page | Notes |
 |---|---|---|
-| `/` | Home | Upload CSV or "Load sample wedding", pick a hall → `POST /weddings` → navigate to `/w/{weddingId}` |
-| `/w/:weddingId` | Planner | **PROPOSED** route name. Loads the wedding and `GET /plan`; survives refresh |
+| `/` | Guests & hall | Upload CSV or "Load sample wedding", pick a hall → `POST /weddings` → the Rules tab |
+| `/w/:weddingId/:tab` | Planner tabs | Built in #18: `guests`, `rules`, `solve`, `map`, `rsvp`, `seat`; `/w/:weddingId` opens `map` or `solve`; `/w/:weddingId/qr` is the print card. Loads the wedding and `GET /plan`, so it survives a refresh. Details: [`LANE_C_FRONTEND.md` §7](LANE_C_FRONTEND.md) |
 | `/seat/:weddingId?hall=<hallId>` | Seat | `hall` in the query string lets the page draw the map without a guest-data endpoint (agreed, OQ-3) |
 
 Amplify needs the SPA rewrite rule for these deep links ([`DEPLOYMENT_RUNBOOK.md` §5](DEPLOYMENT_RUNBOOK.md#5-amplify-hosting)).
@@ -300,10 +300,10 @@ Amplify needs the SPA rewrite rule for these deep links ([`DEPLOYMENT_RUNBOOK.md
 | `solve.py` | SF state 2 (also the 8.3 fallback target for `/solve` and `/rsvp`) | Call `solver.api.solve` or `solver.api.rsvp`; in fallback mode, also run check and save inline |
 | `check_rules.py` | SF state 3 | Recompute the score with `full_score`; if `hardBreaks > 0` and `conflicts` is empty, add conflicts (enforces FR-RULE-10) |
 | `save_plan.py` | SF state 4 | Write `Plans` version n+1 (conditional put); for RSVP, append the new guests to `Weddings` in the same `TransactWriteItems`; archive the export CSV to S3; return the plan JSON |
-| `lock.py` | `POST /lock` | Set or clear the lock, move the guest to `tableId`, rescore, save version n+1, return the plan; 409 if the move breaks a hard rule (no full re-solve, **PROPOSED, OQ-7**) |
+| `lock.py` | `POST /lock` | Set or clear the lock, move the guest to `tableId`, rescore, save version n+1, return the plan; 409 if the move breaks a hard rule (no full re-solve, built, OQ-7) |
 | `get_plan.py` | `GET /plan/{weddingId}` | Latest plan (`ScanIndexForward=False, Limit=1`) |
 | `explain.py` | `GET /explain/{weddingId}/{guestId}` | `solver.api.explain` on the latest plan |
-| `seat.py` | `GET /seat/{weddingId}?name=` | Case-insensitive substring match; at least 2 characters; at most 10 results; return `[{name, tableId}]` only (**PROPOSED, OQ-6**) |
+| `seat.py` | `GET /seat/{weddingId}?name=` | Case-insensitive substring match; at least 2 characters; at most 10 results; return `[{name, tableId}]` only (built, OQ-6) |
 | `get_wedding.py` | `GET /weddings/{weddingId}` | Agreed (OQ-3): `{weddingId, hallId, guests}` so the planner can show names after a refresh or sample load |
 | `parse_rule.py` (P2) | `POST /parse-rule` | Bedrock text → rule JSON; validate; regex fallback |
 

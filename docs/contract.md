@@ -75,7 +75,7 @@ Warmth per table = closeness to the nearest heater minus closeness to the neares
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | string | File name without `.json`; ids are **PROPOSED (OQ-11)**: `lawn_tent`, `banquet_hall`, `rooftop_terrace` |
+| `id` | string | File name without `.json`; ids (built, OQ-11): `lawn_tent`, `banquet_hall`, `rooftop_terrace` |
 | `name` | string | Shown in the hall picker |
 | `width`, `height` | number | SVG user units; origin top-left, y grows downward |
 | `features[].type` | enum | `door`, `heater`, `exit`, `stage` |
@@ -85,7 +85,7 @@ Warmth per table = closeness to the nearest heater minus closeness to the neares
 | `tables[].seats` | int | 8 or 10 |
 | `tables[].accessible` | bool | Wheelchair users may only sit here |
 
-Warmth formula: **PROPOSED (OQ-4)**, defined in [`TRD.md` §3.3](TRD.md#33-warmth-computed-once-per-hall-load-oq-4).
+Warmth formula (built, OQ-4): defined in [`TRD.md` §3.3](TRD.md#33-warmth-computed-once-per-hall-load-oq-4).
 
 ### Frozen: plan JSON (stored and returned)
 
@@ -105,7 +105,7 @@ Warmth formula: **PROPOSED (OQ-4)**, defined in [`TRD.md` §3.3](TRD.md#33-warmt
 | Field | Type | Meaning |
 |---|---|---|
 | `weddingId` | string | `w_` + random id |
-| `version` | int | Starts at 1; +1 on every solve, RSVP or lock (**PROPOSED, OQ-8**) |
+| `version` | int | Starts at 1; +1 on every solve, RSVP or lock (built, OQ-8) |
 | `assignments` | object | `guest_id → table_id` for every seated guest (`rsvp` ≠ `no`, OQ-10) |
 | `locked` | string[] | Guest ids pinned by the planner; their table is in `assignments` |
 | `score.hardBreaks` | int | Number of hard-rule breaches (0 in any plan without conflicts) |
@@ -141,7 +141,7 @@ Warmth formula: **PROPOSED (OQ-4)**, defined in [`TRD.md` §3.3](TRD.md#33-warmt
 | Bride and groom sides on their own halves | Soft | 2 per guest on the wrong half |
 | Late RSVP move cost (only when re-solving) | Soft | 15 per moved existing guest; hard cap 5 moves |
 
-Clarifications: "an adult of their family" also counts `elderly` guests (**PROPOSED, OQ-13**). Bride's half = left (`x < width/2`), groom's half = right (**PROPOSED, OQ-5**).
+Clarifications: "an adult of their family" also counts `elderly` guests (built, OQ-13). Bride's half = left (`x < width/2`), groom's half = right (built, OQ-5).
 
 ---
 
@@ -174,7 +174,7 @@ Why: after a refresh or a "Load sample wedding", the planner UI has only `weddin
 
 - **Base URL:** the HTTP API invoke URL (stack output `ApiUrl`), set as `VITE_API_URL`. Region ap-southeast-2.
 - **Content type:** `application/json` both ways, UTF-8.
-- **Ids:** `weddingId` = `w_` + 8 lowercase alphanumerics from a cryptographic RNG (**PROPOSED, OQ-15**; the frozen example `w_ab12cd` stays valid in mocks).
+- **Ids:** `weddingId` = `w_` + 8 lowercase alphanumerics from a cryptographic RNG (built, OQ-15; the frozen example `w_ab12cd` stays valid in mocks).
 - **Path parameters** are URL-encoded by the client.
 
 ### 3.2 Step Functions response envelope (`/solve`, `/rsvp`)
@@ -251,7 +251,7 @@ Returns the plan JSON with `moved` filled in (`length ≤ 5`). New guest ids mus
 #### `POST /lock`
 Request: `{"weddingId": "w_ab12cd", "guestId": "G010", "tableId": "T4"}`; `tableId: null` unlocks.
 Returns the plan JSON (new version) with the guest at `tableId` and in `locked`.
-**PROPOSED (OQ-7):** no full re-solve; the guest is moved and the plan rescored. 409 if the move would break a hard rule (`{"error": "T4 is full (10/10).", "detail": {"rule": "capacity"}}`).
+**Built (OQ-7):** no full re-solve; the guest is moved and the plan rescored. 409 if the move would break a hard rule (`{"error": "T4 is full (10/10).", "detail": {"rule": "capacity"}}`).
 
 #### `GET /plan/{weddingId}`
 200: the latest plan JSON. 404: `{"error": "No plan yet. Click Solve."}` or `{"error": "Wedding w_ab12cd not found."}`
@@ -262,11 +262,11 @@ Returns the plan JSON (new version) with the guest at `tableId` and in `locked`.
 {"guestId": "G001", "tableId": "T4",
  "reasons": ["Table T4 (10 seats, 9 taken)", "Warm zone (warmth 0.82)", "Sitting with 5 of 6 Sharma family members", "On the bride's side of the hall"]}
 ```
-Reasons are strings (frozen). **PROPOSED (OQ-2):** objects `{"rule": "elderly_warm", "met": true, "text": "Warm zone (warmth 0.82)"}`. 404 if the wedding, plan or guest is unknown.
+Reasons are strings (frozen). OQ-2 is decided: they stay strings, and the optional `{"rule", "met", "text"}` objects were not built. 404 if the wedding, plan or guest is unknown.
 
 #### `GET /seat/{weddingId}?name=sharma`
 200: `[{"name": "Kamla Devi Sharma", "tableId": "T4"}, {"name": "Suresh Sharma", "tableId": "T4"}]` (names and tables only).
-**PROPOSED (OQ-6):** case-insensitive substring match; at least 2 characters (400 otherwise); at most 10 results; `[]` if none.
+**Built (OQ-6):** case-insensitive substring match; at least 2 characters (400 otherwise); at most 10 results; `[]` if none.
 
 #### `POST /parse-rule` (P2)
 Request: `{"weddingId": "w_ab12cd", "text": "Keep Raju Verma away from Mohan Verma"}`
@@ -294,7 +294,7 @@ Request: `{"weddingId": "w_ab12cd", "text": "Keep Raju Verma away from Mohan Ver
 
 `CorsConfiguration` on the HTTP API: allowed origins = the Amplify URL and `http://localhost:5173`; methods `GET, POST, OPTIONS`; headers `content-type`. Lambda proxy responses also include `Access-Control-Allow-Origin`.
 
-## 6. Versioning semantics (PROPOSED, OQ-8)
+## 6. Versioning semantics (built, OQ-8)
 
 - `POST /solve`, a successful `POST /rsvp` and `POST /lock` each write version n+1 (the first plan is version 1).
 - `GET /plan` always returns the highest version.
@@ -312,23 +312,23 @@ Request: `{"weddingId": "w_ab12cd", "text": "Keep Raju Verma away from Mohan Ver
 
 ## 9. Open questions
 
-Decide these in the team chat on **Thu 17 Dec evening**. Until then, build with the proposed default. ★ = blocks integration on Fri 9 PM. ✅ = agreed by the lanes listed, and the merged code matches.
+Decide these in the team chat on **Thu 17 Dec evening**. Until then, build with the proposed default. ★ = blocks integration on Fri 9 PM. ✅ = agreed by the lanes listed, and the merged code matches. **Built** = no objection was raised, the proposed default was built, and the code was checked against it on Sat 19 Dec.
 
 | ID | Question | Proposed default | Affects |
 |---|---|---|---|
 | OQ-1 ✅ | Shape of a `conflicts[]` item | **Agreed 18 Dec:** `{rule, guestIds, tableId, message, suggestedFix}` | B, C |
-| OQ-2 | Shape of `reasons[]` | Strings (as frozen). Optional upgrade: `{rule, met, text}` | B, C |
+| OQ-2 ✅ | Shape of `reasons[]` | **Built:** strings (as frozen). The optional `{rule, met, text}` upgrade was not built | B, C |
 | OQ-3 ✅ | How the planner UI gets guest names and `hallId` after a refresh or sample load | **Agreed 18 Dec:** New `GET /weddings/{weddingId}`; the seat page gets `hall` from its URL | A, C |
-| OQ-4 | Exact warmth formula | TRD §3.3: closeness = 1 − d/diagonal, raw = heater − door, min-max scaled | B, C |
-| OQ-5 | Which half is which side | Bride = left, groom = right | B |
-| OQ-6 | `/seat` search rules | Case-insensitive substring, ≥ 2 chars, ≤ 10 results | A, C |
-| OQ-7 | `/lock` behaviour | Moves the guest, no re-solve, 409 on a hard break, `null` unlocks | A, B, C |
-| OQ-8 | Plan versioning | Every solve / RSVP / lock = n+1 | A |
-| OQ-9 | API throttling | Stage default burst 20, rate 10 req/s | A |
-| OQ-10 | Who is seated by `rsvp` value | `yes` and `late` seated; `no` kept but not seated | B |
-| OQ-11 | Ids of the 3 halls | `lawn_tent`, `banquet_hall`, `rooftop_terrace` | B, C |
+| OQ-4 ✅ | Exact warmth formula | **Built:** TRD §3.3: closeness = 1 − d/diagonal, raw = heater − door, min-max scaled | B, C |
+| OQ-5 ✅ | Which half is which side | **Built:** Bride = left, groom = right | B |
+| OQ-6 ✅ | `/seat` search rules | **Built:** Case-insensitive substring, ≥ 2 chars, ≤ 10 results | A, C |
+| OQ-7 ✅ | `/lock` behaviour | **Built:** Moves the guest, no re-solve, 409 on a hard break, `null` unlocks | A, B, C |
+| OQ-8 ✅ | Plan versioning | **Built:** Every solve / RSVP / lock = n+1 | A |
+| OQ-9 ✅ | API throttling | **Built:** Stage default burst 20, rate 10 req/s | A |
+| OQ-10 ✅ | Who is seated by `rsvp` value | **Built:** `yes` and `late` seated; `no` kept but not seated | B |
+| OQ-11 ✅ | Ids of the 3 halls | **Built:** `lawn_tent`, `banquet_hall`, `rooftop_terrace` | B, C |
 | OQ-12 ✅ | Import feedback | **Agreed 18 Dec:** header = row 1; errors and `warnings[]` are both `{row, field, message}` with the wording in §3.3 `POST /weddings`; non-blank invalid enum values are errors | A, B, C |
-| OQ-13 | Does an elderly relative count as "an adult of their family"? | Yes | B |
+| OQ-13 ✅ | Does an elderly relative count as "an adult of their family"? | **Built:** Yes | B |
 | OQ-14 ✅ | RSVP that can't fit within 5 moves | **Agreed 18 Dec:** Return the previous plan + `rsvp_move_cap` conflict, family not saved | A, B, C |
-| OQ-15 | `weddingId` format | `w_` + 8 random lowercase alphanumerics | A |
+| OQ-15 ✅ | `weddingId` format | **Built:** `w_` + 8 random lowercase alphanumerics | A |
 | OQ-16 ✅ | Guest object shape in request bodies | **Agreed 18 Dec:** CSV column names as keys, string values | A, B, C |

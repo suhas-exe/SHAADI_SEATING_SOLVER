@@ -3,6 +3,7 @@ import { ApiError, createWedding, parseRule } from "../api/client";
 import type { Guest, ParsedRule } from "../api/types";
 import { GoldCard, PageHeader } from "../components/ui/Cards";
 import { tabPath } from "../components/ui/TopNav";
+import { getCoupleTitle, setCoupleTitle } from "../lib/coupleTitle";
 import { guestsToRows, withKeepApart } from "../lib/guests";
 import { keepApartPairs, PENALTY } from "../lib/planStats";
 import type { WeddingState } from "../state/useWedding";
@@ -139,6 +140,8 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
     try {
       const rows = withKeepApart(guestsToRows(wedding.guests), a, b);
       const res = await createWedding(wedding.hallId, rows);
+      // A new wedding id: carry the couple's title over (it is stored per id).
+      setCoupleTitle(res.weddingId, getCoupleTitle(weddingId));
       onNavigate(`${tabPath(res.weddingId, "rules")}?added=${a}-${b}`, {
         remount: true,
       });
@@ -190,7 +193,8 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
       {justAdded && (
         <div className="banner banner-success" role="status">
           ✓ Keep-apart rule saved for {justAdded.replace("-", " and ")}. Solve
-          again to apply it.
+          again to apply it. This is a new wedding link, so reprint the QR card
+          if you printed one before.
         </div>
       )}
 

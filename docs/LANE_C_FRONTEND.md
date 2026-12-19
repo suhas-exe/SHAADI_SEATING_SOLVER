@@ -174,7 +174,7 @@ export interface SfnEnvelope {
 | Function | Call | Returns |
 |---|---|---|
 | `createWedding(hallId, guests)` / `createSample(hallId)` | `POST /weddings` `{hallId, guests}` / `{hallId, sample: true}` | `CreateWeddingResponse` |
-| `getWedding(id)` | `GET /weddings/{id}` (PROPOSED) | `WeddingFull` |
+| `getWedding(id)` | `GET /weddings/{id}` (agreed, OQ-3) | `WeddingFull` |
 | `solve(id)` | `POST /solve` `{weddingId}` | `Plan` (after unwrap) |
 | `rsvp(id, guests)` | `POST /rsvp` `{weddingId, guests}` | `Plan` with `moved` |
 | `lock(id, guestId, tableId \| null)` | `POST /lock` | `Plan` (409 if a hard rule breaks) |

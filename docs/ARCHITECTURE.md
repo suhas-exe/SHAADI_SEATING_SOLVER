@@ -303,7 +303,7 @@ Further controls:
 - No auth (out of scope). Wedding ids are random (`secrets.token_hex`), so they can't be guessed.
 - `/seat` returns names and table ids only, at least 2 characters per query, at most 10 results.
 - CORS allows only the Amplify origin and `http://localhost:5173`.
-- HTTP API default stage throttling: **PROPOSED** burst 20, rate 10 req/s ([OQ-9](contract.md#9-open-questions)).
+- HTTP API default stage throttling: burst 20, rate 10 req/s (built, [OQ-9](contract.md#9-open-questions)).
 - The S3 bucket blocks all public access and uses SSE-S3 encryption. No secrets in the repo.
 
 ## 9. Fallback architecture
