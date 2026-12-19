@@ -59,8 +59,15 @@ export function useWedding(weddingId: string): WeddingState {
   const [lockError, setLockError] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<SolveRun | null>(null);
   const [rsvpResult, setRsvpResult] = useState<RsvpResult | null>(null);
-  // Explanations depend on the plan, so the cache is keyed by plan version.
+  // Explanations depend on the plan: every new plan empties the cache. A ref, not the
+  // plan version, so a handler holding an older render still sees the current plan.
   const explainCache = useRef(new Map<string, Explain>());
+  const planGeneration = useRef(0);
+  const applyPlan = useCallback((next: Plan | null) => {
+    planGeneration.current += 1;
+    explainCache.current.clear();
+    setPlan(next);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -79,7 +86,7 @@ export function useWedding(weddingId: string): WeddingState {
       .then(([w, p]) => {
         if (!active) return;
         setWedding(w);
-        setPlan(p);
+        applyPlan(p);
       })
       .catch((err) => {
         if (active) setLoadError(message(err, "Failed to load wedding."));
@@ -90,7 +97,7 @@ export function useWedding(weddingId: string): WeddingState {
     return () => {
       active = false;
     };
-  }, [weddingId]);
+  }, [weddingId, applyPlan]);
 
   const hall = useMemo(
     () => (wedding && getHallById(wedding.hallId)) || getHalls()[0],
@@ -105,7 +112,7 @@ export function useWedding(weddingId: string): WeddingState {
     try {
       const next = await solve(weddingId);
       setLastRun({ ms: performance.now() - start, at: new Date() });
-      setPlan(next);
+      applyPlan(next);
       setRsvpResult(null);
       return next;
     } catch (err) {
@@ -114,7 +121,7 @@ export function useWedding(weddingId: string): WeddingState {
     } finally {
       setBusy(null);
     }
-  }, [weddingId]);
+  }, [weddingId, applyPlan]);
 
   const submitRsvp = useCallback(
     async (rows: GuestRow[]) => {
@@ -126,7 +133,7 @@ export function useWedding(weddingId: string): WeddingState {
       try {
         const after = await rsvp(weddingId, rows);
         setWedding(await getWedding(weddingId));
-        setPlan(after);
+        applyPlan(after);
         setRsvpResult({
           before,
           after,
@@ -140,7 +147,7 @@ export function useWedding(weddingId: string): WeddingState {
         setBusy(null);
       }
     },
-    [plan, weddingId],
+    [plan, weddingId, applyPlan],
   );
 
   const toggleLock = useCallback(
@@ -148,14 +155,14 @@ export function useWedding(weddingId: string): WeddingState {
       setBusy("lock");
       setLockError(null);
       try {
-        setPlan(await lock(weddingId, guestId, tableId));
+        applyPlan(await lock(weddingId, guestId, tableId));
       } catch (err) {
         setLockError(message(err, "Could not update the pin."));
       } finally {
         setBusy(null);
       }
     },
-    [weddingId],
+    [weddingId, applyPlan],
   );
 
   const moveGuest = useCallback(
@@ -172,7 +179,7 @@ export function useWedding(weddingId: string): WeddingState {
       setBusy("lock");
       setLockError(null);
       try {
-        setPlan(await lock(weddingId, guestId, tableId));
+        applyPlan(await lock(weddingId, guestId, tableId));
         return true;
       } catch (err) {
         setLockError(message(err, "Could not move the guest."));
@@ -181,24 +188,29 @@ export function useWedding(weddingId: string): WeddingState {
         setBusy(null);
       }
     },
-    [hall, plan, wedding, weddingId],
+    [hall, plan, wedding, weddingId, applyPlan],
   );
 
-  const planVersion = plan?.version ?? 0;
   const explainGuest = useCallback(
     async (guestId: string) => {
-      const key = `${planVersion}:${guestId}`;
-      const hit = explainCache.current.get(key);
-      if (hit) return hit;
-      try {
-        const res = await explain(weddingId, guestId);
-        explainCache.current.set(key, res);
-        return res;
-      } catch {
-        return null;
+      // At most one retry: if the plan changed while asking, ask again for the new one.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const hit = explainCache.current.get(guestId);
+        if (hit) return hit;
+        const generation = planGeneration.current;
+        try {
+          const res = await explain(weddingId, guestId);
+          if (generation === planGeneration.current) {
+            explainCache.current.set(guestId, res);
+            return res;
+          }
+        } catch {
+          return null;
+        }
       }
+      return null;
     },
-    [planVersion, weddingId],
+    [weddingId],
   );
 
   const clearErrors = useCallback(() => {

@@ -649,6 +649,14 @@ select.input {
 }
 
 /* ---------------------------------------------------------------- layouts */
+/* Grid items default to min-width: auto, so a wide table would stretch the page. */
+.layout-2 > *,
+.layout-3 > *,
+.layout-rsvp > *,
+.upload-grid > * {
+  min-width: 0;
+}
+
 .layout-2 {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
@@ -1879,7 +1887,7 @@ button.chip:hover,
   .layout-rsvp,
   .layout-3,
   .upload-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stat-row {

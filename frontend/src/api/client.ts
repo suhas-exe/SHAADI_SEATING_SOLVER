@@ -4,6 +4,7 @@ import type {
   Explain,
   Guest,
   GuestRow,
+  ParsedRule,
   ParseRuleResponse,
   Plan,
   SeatResult,
@@ -157,9 +158,19 @@ let mockWedding: WeddingFull = clone(weddingFullMock as WeddingFull);
 let mockPlan: Plan | null = clone(planMock as Plan);
 let offlineState: {
   wedding: WeddingFull;
-  plan: Plan;
+  /** null after a new wedding is created, until Solve (as on the server). */
+  plan: Plan | null;
   rsvpApplied: boolean;
 } | null = null;
+
+const NO_PLAN = () => new ApiError("No plan yet. Click Solve.", undefined, 404);
+
+/** The offline plan, or the 404 the server gives before the first solve. */
+function offlinePlan(): Plan {
+  const plan = getOfflineState().plan;
+  if (!plan) throw NO_PLAN();
+  return plan;
+}
 
 function getOfflineState() {
   if (!offlineState) {
@@ -233,6 +244,8 @@ export async function createWedding(
       hallId,
       guests: nonBlankRows(guests).map(normaliseGuestRow),
     };
+    state.plan = null;
+    state.rsvpApplied = false;
     return withWarnings({ weddingId: state.wedding.weddingId }, guests);
   }
   if (useMocks) {
@@ -265,7 +278,7 @@ export async function createSample(
     const bundle = clone(offlineBundleMock as OfflineBundle);
     offlineState = {
       wedding: { ...bundle.wedding, hallId },
-      plan: bundle.plan,
+      plan: null,
       rsvpApplied: false,
     };
     return { weddingId: bundle.wedding.weddingId };
@@ -319,7 +332,7 @@ export async function getPlan(
   const useMocks = config?.useMocks ?? isMocksEnabled();
   if (offline) {
     await delay(config?.mockDelayMs ?? 300);
-    return clone(getOfflineState().plan);
+    return clone(offlinePlan());
   }
   if (useMocks) {
     await delay(config?.mockDelayMs ?? 300);
@@ -376,6 +389,7 @@ export async function rsvp(
   const useMocks = config?.useMocks ?? isMocksEnabled();
   if (offline) {
     await delay(config?.mockDelayMs ?? 300);
+    offlinePlan(); // like the server: a late RSVP needs a plan first
     const bundle = clone(offlineBundleMock as OfflineBundle);
     const state = getOfflineState();
     const normalised = guests.map(normaliseGuestRow);
@@ -423,7 +437,7 @@ export async function lock(
   if (offline) {
     await delay(config?.mockDelayMs ?? 300);
     const state = getOfflineState();
-    const updated = clone(state.plan);
+    const updated = clone(offlinePlan());
     if (tableId === null) {
       updated.locked = updated.locked.filter((id) => id !== guestId);
     } else {
@@ -469,12 +483,24 @@ export async function explain(
     await delay(config?.mockDelayMs ?? 300);
     const bundle = offlineBundleMock as OfflineBundle;
     const state = getOfflineState();
-    const tableId = state.plan.assignments[guestId] ?? "T1";
-    const reasons = bundle.explain[guestId] ?? [
-      `Table ${tableId}`,
-      "Assigned from offline demo bundle",
-    ];
-    return { guestId, tableId, reasons: clone(reasons) };
+    const plan = offlinePlan();
+    const tableId = plan.assignments[guestId] ?? "";
+    const saved = bundle.explain[guestId];
+    // The bundle's reasons are for the bundle's plans; after a pin or move, describe
+    // the guest's current table instead of showing reasons for the old one.
+    if (
+      saved &&
+      saved[0]?.startsWith(`Table ${tableId} `) &&
+      !plan.locked.includes(guestId)
+    ) {
+      return { guestId, tableId, reasons: clone(saved) };
+    }
+    const guest = state.wedding.guests.find((g) => g.guest_id === guestId);
+    return {
+      guestId,
+      tableId,
+      reasons: guest ? buildDynamicReasons(guest, plan) : [`Table ${tableId}`],
+    };
   }
   if (useMocks) {
     await delay(config?.mockDelayMs ?? 300);
@@ -512,17 +538,19 @@ export async function seat(
       throw new ApiError("Enter at least 2 characters.", undefined, 400);
     }
     const state = getOfflineState();
+    const plan = state.plan;
+    if (!plan) return [];
     const lower = q.toLowerCase();
     return state.wedding.guests
       .filter(
         (g) =>
           g.name.toLowerCase().includes(lower) &&
-          Boolean(state.plan.assignments[g.guest_id]),
+          Boolean(plan.assignments[g.guest_id]),
       )
       .slice(0, 10)
       .map((g) => ({
         name: g.name,
-        tableId: state.plan.assignments[g.guest_id],
+        tableId: plan.assignments[g.guest_id],
       }));
   }
   if (useMocks) {
@@ -553,6 +581,45 @@ export async function seat(
   );
 }
 
+const RULE_FORMS: [ParsedRule["type"], RegExp][] = [
+  ["keep_apart", /^keep (.+?) (?:away|apart) from (.+?)$/],
+  ["keep_apart", /^separate (.+?) (?:and|&|from) (.+?)$/],
+  ["keep_apart", /^(.+?) (?:and|&) (.+?) (?:must|should) not sit together$/],
+  ["keep_together", /^keep (.+?) (?:with|together with|next to) (.+?)$/],
+  ["keep_together", /^(?:seat|sit) (.+?) (?:with|next to) (.+?)$/],
+];
+
+/**
+ * Offline and mock stand-in for POST /parse-rule: the main sentence forms, with
+ * exact names or ids. The server's parser (lane B) reads more phrasings.
+ */
+export function parseRuleLocally(
+  text: string,
+  guests: Guest[],
+): ParsedRule | null {
+  const clean = text.trim();
+  if (!clean || clean.length > 200) return null;
+  const lower = clean
+    .toLowerCase()
+    .replace(/[.!]+$/, "")
+    .replace(/\s+/g, " ");
+  const find = (raw: string) => {
+    const name = raw.trim().replace(/^(?:uncle|aunty|aunt) /, "");
+    const hits = guests.filter(
+      (g) => g.guest_id.toLowerCase() === name || g.name.toLowerCase() === name,
+    );
+    return hits.length === 1 ? hits[0].guest_id : null;
+  };
+  for (const [type, re] of RULE_FORMS) {
+    const m = re.exec(lower);
+    if (!m) continue;
+    const a = find(m[1]);
+    const b = find(m[2]);
+    if (a && b && a !== b) return { type, guestIds: [a, b], text: clean };
+  }
+  return null;
+}
+
 export async function parseRule(
   weddingId: string,
   text: string,
@@ -561,13 +628,19 @@ export async function parseRule(
   const useMocks = config?.useMocks ?? isMocksEnabled();
   if (useMocks) {
     await delay(config?.mockDelayMs ?? 300);
-    return {
-      rule: {
-        type: "keep_apart",
-        guestIds: ["G002", "G117"],
-        text,
-      },
-    };
+    const offline = config?.offlineDemo ?? isOfflineDemo();
+    const guests = offline
+      ? getOfflineState().wedding.guests
+      : mockWedding.guests;
+    const rule = parseRuleLocally(text, guests);
+    if (!rule) {
+      throw new ApiError(
+        "Couldn't match that sentence to two guests on the list.",
+        undefined,
+        400,
+      );
+    }
+    return { rule };
   }
   return httpCall<ParseRuleResponse>(
     "POST",

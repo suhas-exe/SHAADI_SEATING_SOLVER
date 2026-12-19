@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Explain } from "../api/types";
 import { ConflictList } from "../components/ConflictList";
 import { EditableTitle } from "../components/EditableTitle";
@@ -32,6 +32,8 @@ export function HallMapPage({ ctx, onNavigate }: HallMapPageProps) {
   const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
   const [explainData, setExplainData] = useState<Explain | null>(null);
   const [explainLoading, setExplainLoading] = useState(false);
+  // The guest whose reasons the panel is waiting for; slower answers for others are dropped.
+  const wanted = useRef<string | null>(null);
 
   const stats = seatingStats(hall, plan);
   const families = useMemo(() => familyCount(guests), [guests]);
@@ -57,16 +59,22 @@ export function HallMapPage({ ctx, onNavigate }: HallMapPageProps) {
     ? (guests.find((g) => g.guest_id === selectedGuestId) ?? null)
     : null;
 
+  async function loadReasons(guestId: string) {
+    wanted.current = guestId;
+    setExplainLoading(true);
+    const res = await ctx.explainGuest(guestId);
+    if (wanted.current !== guestId) return;
+    setExplainData(res);
+    setExplainLoading(false);
+  }
+
   async function selectGuest(guestId: string) {
     setSelectedGuestId(guestId);
     ctx.clearErrors();
     const t = plan?.assignments[guestId];
     if (t) setSelectedTableId(t);
     if (!plan) return;
-    setExplainLoading(true);
-    const res = await ctx.explainGuest(guestId);
-    setExplainData(res);
-    setExplainLoading(false);
+    await loadReasons(guestId);
   }
 
   async function moveGuest(guestId: string, tableId: string) {
@@ -74,9 +82,21 @@ export function HallMapPage({ ctx, onNavigate }: HallMapPageProps) {
     const ok = await ctx.moveGuest(guestId, tableId);
     if (ok) {
       setSelectedTableId(tableId);
-      setExplainData(await ctx.explainGuest(guestId));
+      await loadReasons(guestId);
     }
     return ok;
+  }
+
+  function selectTable(tableId: string) {
+    setSelectedTableId(tableId);
+    ctx.clearErrors();
+    // A guest who doesn't sit at the clicked table is no longer "selected".
+    if (selectedGuestId && plan?.assignments[selectedGuestId] !== tableId) {
+      wanted.current = null;
+      setSelectedGuestId(null);
+      setExplainData(null);
+      setExplainLoading(false);
+    }
   }
 
   async function toggleLock(guestId: string, tableId: string | null) {
@@ -181,10 +201,7 @@ export function HallMapPage({ ctx, onNavigate }: HallMapPageProps) {
               lateIds={lateIds}
               pulseTableIds={pulseTableIds}
               airflow={airflow}
-              onSelectTable={(t) => {
-                setSelectedTableId(t);
-                ctx.clearErrors();
-              }}
+              onSelectTable={selectTable}
               onDropGuest={moveGuest}
             />
           </div>

@@ -27,20 +27,21 @@ export interface SoftBreakdown {
 
 /**
  * The soft score split by rule, recomputed in the browser with the same formulas as
- * backend/solver/score.py. `prev` (the plan before a late RSVP) adds the move cost.
+ * backend/solver/score.py. The move cost comes from `plan.moved`, as on the server:
+ * a late-RSVP plan lists its moved guests and counts them; the next solve or pin
+ * saves a version with `moved: []` and no move cost.
  */
 export function softBreakdown(
   guests: Guest[],
   hall: Hall,
   plan: Plan,
-  prev?: Plan | null,
 ): SoftBreakdown {
   const warmth = computeWarmth(hall);
   const tableX = new Map(hall.tables.map((t) => [t.id, t.x]));
   const famTables = new Map<string, Set<string>>();
   let elderly = 0;
   let sides = 0;
-  let moves = 0;
+  const moves = PENALTY.moveCost * plan.moved.length;
   let elderlyCount = 0;
   for (const g of guests) {
     const t = plan.assignments[g.guest_id];
@@ -55,8 +56,6 @@ export function softBreakdown(
     const x = tableX.get(t);
     if (x !== undefined && sideOf(hall, x) !== g.side)
       sides += PENALTY.wrongHalf;
-    const before = prev?.assignments[g.guest_id];
-    if (before && before !== t) moves += PENALTY.moveCost;
   }
   let family = 0;
   let splitFamilies = 0;

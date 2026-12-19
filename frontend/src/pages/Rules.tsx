@@ -72,6 +72,7 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
   const [text, setText] = useState("");
   const [rule, setRule] = useState<ParsedRule | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<"parse" | "save" | null>(null);
   const [pairA, setPairA] = useState("");
   const [pairB, setPairB] = useState("");
@@ -85,6 +86,7 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
     if (!text.trim()) return;
     setBusy("parse");
     setParseError(null);
+    setNotice(null);
     setRule(null);
     try {
       const res = await parseRule(weddingId, text.trim());
@@ -111,9 +113,28 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
     }
   }
 
-  /** The API has no "save rule" call, so a confirmed pair re-creates the wedding. */
-  async function saveKeepApart(a: string, b: string) {
+  /**
+   * The API has no "save rule" call, so a confirmed pair re-creates the wedding (a new
+   * id, no plan). A pair that is already a rule changes nothing, so it is not re-created.
+   */
+  async function saveKeepApart(a: string, b: string, from: "rule" | "pair") {
     if (!wedding) return;
+    const exists = pairs.some(
+      ([x, y]) =>
+        (x.guest_id === a && y.guest_id === b) ||
+        (x.guest_id === b && y.guest_id === a),
+    );
+    if (exists) {
+      const names = [a, b].map((id) => byId.get(id)?.name ?? id).join(" and ");
+      const msg = `${names} are already kept apart. Nothing to add.`;
+      if (from === "rule") {
+        setRule(null);
+        setNotice(msg);
+      } else {
+        setPairError(msg);
+      }
+      return;
+    }
     setBusy("save");
     try {
       const rows = withKeepApart(guestsToRows(wedding.guests), a, b);
@@ -144,7 +165,7 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
       return;
     }
     setPairError(null);
-    void saveKeepApart(a.guest_id, b.guest_id);
+    void saveKeepApart(a.guest_id, b.guest_id, "pair");
   }
 
   const ruleGuests = rule ? rule.guestIds.map((id) => byId.get(id)) : [];
@@ -198,6 +219,11 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
             {parseError}
           </p>
         )}
+        {notice && (
+          <p className="muted" role="status">
+            ✓ {notice}
+          </p>
+        )}
         {rule && (
           <div className="check-card" role="status">
             <span className="check-label">CHECK THIS</span>
@@ -219,7 +245,7 @@ export function Rules({ ctx, onNavigate }: RulesProps) {
                 className="btn btn-cta btn-sm"
                 disabled={busy !== null}
                 onClick={() =>
-                  saveKeepApart(rule.guestIds[0], rule.guestIds[1])
+                  saveKeepApart(rule.guestIds[0], rule.guestIds[1], "rule")
                 }
               >
                 {busy === "save" ? "Saving…" : "Add rule"}
