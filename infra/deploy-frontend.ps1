@@ -26,7 +26,23 @@ try {
 # 2. Zip the CONTENTS of dist (index.html at the top of the zip, not inside a folder)
 $zip = Join-Path $env:TEMP "shaadi-frontend.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path frontend\dist\* -DestinationPath $zip
+# Not Compress-Archive: on Windows PowerShell 5.1 it writes '\' into entry names, Amplify
+# stores 'assets\index.js' literally and /assets/index.js returns 404 (blank site).
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$dist = (Resolve-Path frontend\dist).Path
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    Get-ChildItem $dist -Recurse -File | ForEach-Object {
+        $name = $_.FullName.Substring($dist.Length + 1).Replace('\', '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $name) | Out-Null
+    }
+} finally { $archive.Dispose() }
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $bad = @($archive.Entries | Where-Object { $_.FullName.Contains('\') })
+    if ($bad.Count -gt 0) { throw "Zip has backslash paths, e.g. $($bad[0].FullName). Not uploading." }
+    Write-Host "Zip OK: $($archive.Entries.Count) files, forward-slash paths"
+} finally { $archive.Dispose() }
 
 # 3. Upload and publish
 $d = aws amplify create-deployment --app-id $AppId --branch-name $Branch --region $Region --output json | ConvertFrom-Json
