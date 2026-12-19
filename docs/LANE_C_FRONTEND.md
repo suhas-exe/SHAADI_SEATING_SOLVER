@@ -246,6 +246,12 @@ URL-encode path parts: `` `/explain/${encodeURIComponent(id)}/${encodeURICompone
 
 ## 7. Routes and screens
 
+> **Update (19 Dec, gold redesign, Suhas):** the 3 pages below became a 6-tab app in a black-and-gold theme. Routes: `/` (Guests & hall, step 1), `/w/:id/{guests|rules|solve|map|rsvp|seat}`, `/w/:id` (map if a plan exists, else Solve), `/w/:id/qr` (printable QR card), and `/seat/:id?hall=&title=` (guest page, unchanged apart from the optional title). All behaviour in §7.1–7.3 is kept. `src/state/useWedding.ts` holds the shared load and actions; the map is `components/TableGrid.tsx` (table cards on the hall's row/column grid). New:
+> - The Rules tab parses plain-words rules (FE-15). A confirmed keep-apart pair re-creates the wedding with that pair, because the contract has no "save rule" call.
+> - The Solve tab shows the soft score per rule, recomputed in the browser with the frozen penalties.
+> - The seat page gives walking directions.
+> - The couple's title is editable and stored in localStorage.
+
 No router library: read `window.location.pathname` in `App.tsx`, and navigate with `history.pushState` + a state update (also listen to `popstate`).
 
 | Path | Page |
