@@ -1,27 +1,15 @@
-"""The one place handlers get the solver from.
+"""The one place handlers get the solver from: lane B's `solver.api` (ADR-009).
 
-Uses lane B's `solver.api` when it is in the package. Until it merges (B-06), falls back
-to `handlers.placeholder_solver`, which has the same signatures and returns
-contract-shaped results, so the API and deploy pipeline can be proven early (A-05).
-Delete the placeholder once `solver.api` is merged and wired (A-07).
+The temporary placeholder solver was deleted at A-07, so a missing `solver` package now
+fails at cold start instead of silently serving worse seating.
 """
 
 import logging
 
+import solver.api as api  # noqa: F401  (re-exported)
+
 logger = logging.getLogger()
-
-try:
-    # `import solver.api` (not `from solver import api`): with a solver/ folder but no api.py,
-    # the `from` form raises ImportError and would skip the fallback below.
-    import solver.api as api  # noqa: F401  (re-exported)
-
-    ENGINE = "solver.api"
-except ModuleNotFoundError as e:  # only "solver isn't there yet", never a bug inside it
-    if e.name not in ("solver", "solver.api"):
-        raise
-    from handlers import placeholder_solver as api  # noqa: F401
-
-    ENGINE = "placeholder"
+ENGINE = "solver.api"
 
 logger.info("Seating engine: %s", ENGINE)
 

@@ -49,7 +49,7 @@ G002,Raju Verma,VERMA_2,groom,adult,no,G117,yes
 - **Encoding:** strip the BOM; decode `utf-8-sig`, fall back to `cp1252`. The browser parses with PapaParse.
 - **Header:** missing columns → error listing all of them; unknown columns are ignored.
 - **Row numbers:** the header is row 1, so the first guest is row 2 (OQ-12, agreed).
-- **Guest objects in the API (PROPOSED, OQ-16):** JSON objects whose keys are the CSV column names and whose values are strings, exactly as PapaParse produces them. The server normalises. Example: `{"guest_id":"G001","name":"Kamla Devi Sharma","family_group":"SHARMA_1","side":"bride","age_group":"elderly","wheelchair":"no","keep_apart_with":"","rsvp":"yes"}`.
+- **Guest objects in the API (agreed, OQ-16):** JSON objects whose keys are the CSV column names and whose values are strings, exactly as PapaParse produces them. The server normalises. Example: `{"guest_id":"G001","name":"Kamla Devi Sharma","family_group":"SHARMA_1","side":"bride","age_group":"elderly","wheelchair":"no","keep_apart_with":"","rsvp":"yes"}`.
 
 ### Frozen: hall template JSON
 
@@ -112,9 +112,9 @@ Warmth formula: **PROPOSED (OQ-4)**, defined in [`TRD.md` §3.3](TRD.md#33-warmt
 | `score.soft` | number | Sum of soft penalties, 1 decimal |
 | `score.familiesTogether` | int | Families of 2 or more seated entirely at one table |
 | `moved` | string[] | Existing guests whose table changed in **this** RSVP (≤ 5); `[]` after solve and lock |
-| `conflicts` | Conflict[] | Empty unless hard rules can't all be met. Shape **PROPOSED (OQ-1)** below |
+| `conflicts` | Conflict[] | Empty unless hard rules can't all be met. Shape agreed (OQ-1) below |
 
-**Conflict (PROPOSED, OQ-1)**
+**Conflict (agreed, OQ-1)**
 ```json
 {
   "rule": "keep_apart",
@@ -162,7 +162,7 @@ Clarifications: "an adult of their family" also counts `elderly` guests (**PROPO
 
 All errors return `{error: "plain message", detail?: ...}` with a 4xx or 5xx status.
 
-### PROPOSED additive endpoint (OQ-3)
+### Additive endpoint (OQ-3, agreed)
 
 | Method + path | Body / query | Returns |
 |---|---|---|
@@ -216,7 +216,7 @@ Request (sample): `{"hallId": "lawn_tent", "sample": true}`
             {"row": 90, "field": "name", "message": "name is required"}]}
 ```
 
-**Import messages (OQ-12, agreed by A, B and C).** The importer (lane B), the placeholder (lane A) and the browser pre-check (lane C) use this wording exactly. `G051`, `G999`, `G001` and the values in quotes are filled in from the row.
+**Import messages (OQ-12, agreed by A, B and C).** The importer (lane B) and the browser pre-check (lane C) use this wording exactly. `G051`, `G999`, `G001` and the values in quotes are filled in from the row.
 
 | Kind | `field` | `message` |
 |---|---|---|
@@ -246,7 +246,7 @@ Request:
  "guests": [{"guest_id": "G401", "name": "Suresh Sharma", "family_group": "SHARMA_9", "side": "bride", "age_group": "adult", "wheelchair": "no", "keep_apart_with": "", "rsvp": "late"}]}
 ```
 Returns the plan JSON with `moved` filled in (`length ≤ 5`). New guest ids must not clash with existing ones (400).
-**PROPOSED (OQ-14):** if the family can't be seated within 5 moves, the response is the **previous** plan (same version), `moved: []`, and one conflict `{rule: "rsvp_move_cap", suggestedFix: "Add 1 table of 10"}`. The family is not saved.
+**Agreed (OQ-14):** if the family can't be seated within 5 moves, the response is the **previous** plan (same version), `moved: []`, and one conflict `{rule: "rsvp_move_cap", suggestedFix: "Add 1 table of 10"}`. The family is not saved.
 
 #### `POST /lock`
 Request: `{"weddingId": "w_ab12cd", "guestId": "G010", "tableId": "T4"}`; `tableId: null` unlocks.
@@ -308,13 +308,13 @@ Request: `{"weddingId": "w_ab12cd", "text": "Keep Raju Verma away from Mohan Ver
 
 ## 9. Open questions
 
-Decide these in the team chat on **Thu 17 Dec evening**. Until then, build with the proposed default. ★ = blocks integration on Fri 9 PM.
+Decide these in the team chat on **Thu 17 Dec evening**. Until then, build with the proposed default. ★ = blocks integration on Fri 9 PM. ✅ = agreed by the lanes listed, and the merged code matches.
 
 | ID | Question | Proposed default | Affects |
 |---|---|---|---|
-| OQ-1 ★ | Shape of a `conflicts[]` item | `{rule, guestIds, tableId, message, suggestedFix}` | B, C |
+| OQ-1 ✅ | Shape of a `conflicts[]` item | **Agreed 18 Dec:** `{rule, guestIds, tableId, message, suggestedFix}` | B, C |
 | OQ-2 | Shape of `reasons[]` | Strings (as frozen). Optional upgrade: `{rule, met, text}` | B, C |
-| OQ-3 ★ | How the planner UI gets guest names and `hallId` after a refresh or sample load | New `GET /weddings/{weddingId}`; the seat page gets `hall` from its URL | A, C |
+| OQ-3 ✅ | How the planner UI gets guest names and `hallId` after a refresh or sample load | **Agreed 18 Dec:** New `GET /weddings/{weddingId}`; the seat page gets `hall` from its URL | A, C |
 | OQ-4 | Exact warmth formula | TRD §3.3: closeness = 1 − d/diagonal, raw = heater − door, min-max scaled | B, C |
 | OQ-5 | Which half is which side | Bride = left, groom = right | B |
 | OQ-6 | `/seat` search rules | Case-insensitive substring, ≥ 2 chars, ≤ 10 results | A, C |
@@ -325,6 +325,6 @@ Decide these in the team chat on **Thu 17 Dec evening**. Until then, build with 
 | OQ-11 | Ids of the 3 halls | `lawn_tent`, `banquet_hall`, `rooftop_terrace` | B, C |
 | OQ-12 ✅ | Import feedback | **Agreed 18 Dec:** header = row 1; errors and `warnings[]` are both `{row, field, message}` with the wording in §3.3 `POST /weddings`; non-blank invalid enum values are errors | A, B, C |
 | OQ-13 | Does an elderly relative count as "an adult of their family"? | Yes | B |
-| OQ-14 ★ | RSVP that can't fit within 5 moves | Return the previous plan + `rsvp_move_cap` conflict, family not saved | A, B, C |
+| OQ-14 ✅ | RSVP that can't fit within 5 moves | **Agreed 18 Dec:** Return the previous plan + `rsvp_move_cap` conflict, family not saved | A, B, C |
 | OQ-15 | `weddingId` format | `w_` + 8 random lowercase alphanumerics | A |
-| OQ-16 ★ | Guest object shape in request bodies | CSV column names as keys, string values | A, B, C |
+| OQ-16 ✅ | Guest object shape in request bodies | **Agreed 18 Dec:** CSV column names as keys, string values | A, B, C |

@@ -53,7 +53,7 @@ Rules for the session:
 | A-09 | Fri PM | `get_plan`, `get_wedding`, `explain`, versioned `save_plan` | A-06 | API-06, API-07 pass |
 | **A-10** | **Fri 9 PM** | `VITE_API_URL` in Amplify + **redeploy**; all routes live | A-08, A-09 | API-01…08, API-10 pass; Jenny's flow works live |
 | A-11 | Sat AM | `/lock`, `/seat` | A-10, B-10 | API-05, API-08 pass |
-| A-12 | Sat AM | Offline demo bundle for Jenny: create the sample wedding, solve, `GET /weddings`, explain every guest, RSVP the late family; save `{wedding, plan, rsvpPlan, explain}` as `offline_plan.json` | A-10 | File handed over |
+| A-12 | Sat AM | Offline demo bundle for Jenny: create the sample wedding, solve, `GET /weddings`, explain every guest, RSVP the late family; save `{wedding, plan, rsvpPlan, explain}` as `offline_plan.json`. Regenerate with `python scripts/make_offline_bundle.py` (about 5 min against the live API) | A-10 | File handed over |
 | A-13 | Sat AM | Bedrock `/parse-rule`, **only if everything else works** (P2) | A-11 | API-09 |
 | — | **Sat 12:00** | **Feature freeze** | | |
 | A-14 | Sat PM | README + architecture image; run the demo flow 3 times from scratch | freeze | E2E checklist ×3 |
@@ -177,7 +177,7 @@ applications:
 | `GET /plan/{weddingId}` | — | latest plan JSON | `get_plan` λ |
 | `GET /explain/{weddingId}/{guestId}` | — | `{guestId, tableId, reasons:[...]}` | `explain` λ |
 | `GET /seat/{weddingId}?name=` | — | `[{name, tableId}]` only | `seat` λ |
-| `GET /weddings/{weddingId}` | — | `{weddingId, hallId, guests:[...]}` (**PROPOSED, OQ-3**) | `get_wedding` λ |
+| `GET /weddings/{weddingId}` | — | `{weddingId, hallId, guests:[...]}` (agreed, OQ-3) | `get_wedding` λ |
 | `POST /parse-rule` (P2) | `{weddingId, text}` | `{rule}` for confirmation | `parse_rule` λ |
 
 All errors: `{error: "plain message", detail?: ...}` with a 4xx or 5xx status.
@@ -193,9 +193,9 @@ All errors: `{error: "plain message", detail?: ...}` with a 4xx or 5xx status.
   "conflicts": []
 }
 ```
-Conflict item (**PROPOSED, OQ-1**): `{rule, guestIds, tableId, message, suggestedFix}`.
+Conflict item (agreed, OQ-1): `{rule, guestIds, tableId, message, suggestedFix}`.
 
-**Guest objects in request bodies (PROPOSED, OQ-16):** the CSV column names as keys, string values: `guest_id, name, family_group, side, age_group, wheelchair, keep_apart_with, rsvp`.
+**Guest objects in request bodies (agreed, OQ-16):** the CSV column names as keys, string values: `guest_id, name, family_group, side, age_group, wheelchair, keep_apart_with, rsvp`.
 
 **Status codes**
 
@@ -224,7 +224,7 @@ Conflict item (**PROPOSED, OQ-1**): `{rule, guestIds, tableId, message, suggeste
 | `save_plan.py` | SF state 4 | Next version = latest + 1. Conditional `PutItem` (`attribute_not_exists(version)`); on clash, re-read and retry once, then fail. For RSVP, `TransactWriteItems`: new plan + guests appended to `Weddings.guestsJson`. Archive `exports/{weddingId}/v{n}.csv` to S3. Output = the plan JSON (with `weddingId`, `version`) |
 | `lock.py` | `POST /lock` | `tableId` set: `solver.api.check_move(...)`; any breach → 409 with its message; else move the guest, add to `locked`, rescore with `score_plan`, save n+1. `tableId: null`: remove from `locked`, save n+1. No full re-solve (**PROPOSED, OQ-7**) |
 | `get_plan.py` | `GET /plan/{weddingId}` | Latest plan (`ScanIndexForward=False, Limit=1`); 404s as above |
-| `get_wedding.py` | `GET /weddings/{weddingId}` | `{weddingId, hallId, guests}` (PROPOSED, OQ-3) |
+| `get_wedding.py` | `GET /weddings/{weddingId}` | `{weddingId, hallId, guests}` (agreed, OQ-3) |
 | `explain.py` | `GET /explain/{weddingId}/{guestId}` | `solver.api.explain(guests, hall, plan, guest_id)`; 404 for an unknown guest |
 | `seat.py` | `GET /seat/{weddingId}?name=` | Case-insensitive substring on seated guests; ≥ 2 characters (else 400); ≤ 10 results; return **only** `[{name, tableId}]` (PROPOSED, OQ-6) |
 | `parse_rule.py` (P2) | `POST /parse-rule` | Bedrock: ask for JSON only, validate `{type: keep_apart|keep_together, guestIds, text}`; regex fallback from `solver.api.parse_rule_text` |
@@ -300,13 +300,13 @@ sam logs -n SolveFunction --stack-name shaadi-seating --tail --region ap-southea
 
 ## 8. Open questions: you run this decision on Thursday
 
-Post this list in the team chat; until a decision is made, everyone builds with the proposed default. ★ = blocks Fri 9 PM. After deciding, update [`contract.md` §9](contract.md#9-open-questions) and remove the PROPOSED markers.
+Post this list in the team chat; until a decision is made, everyone builds with the proposed default. ★ = blocks Fri 9 PM; ✅ = agreed 18 Dec (OQ-1, 3, 12, 14, 16). After deciding, update [`contract.md` §9](contract.md#9-open-questions) and remove the PROPOSED markers.
 
 | ID | Question | Proposed default |
 |---|---|---|
-| OQ-1 ★ | `conflicts[]` item shape | `{rule, guestIds, tableId, message, suggestedFix}` |
+| OQ-1 ✅ | `conflicts[]` item shape | `{rule, guestIds, tableId, message, suggestedFix}` |
 | OQ-2 | `reasons[]` shape | Strings (as frozen) |
-| OQ-3 ★ | How the UI gets guest names + `hallId` after a refresh or sample load | New `GET /weddings/{weddingId}`; the seat page gets `?hall=` from its URL |
+| OQ-3 ✅ | How the UI gets guest names + `hallId` after a refresh or sample load | New `GET /weddings/{weddingId}`; the seat page gets `?hall=` from its URL |
 | OQ-4 | Warmth formula | closeness = 1 − d/diagonal; raw = heater − door; min-max scaled |
 | OQ-5 | Halves | Bride = left, groom = right |
 | OQ-6 | `/seat` rules | Substring, ≥ 2 chars, ≤ 10 results |
@@ -317,9 +317,9 @@ Post this list in the team chat; until a decision is made, everyone builds with 
 | OQ-11 | Hall ids | `lawn_tent`, `banquet_hall`, `rooftop_terrace` |
 | OQ-12 ✅ | Import feedback | Agreed: header = row 1; errors and `warnings[]` are `{row, field, message}`, wording in contract §3.3 |
 | OQ-13 | Elderly counts as "an adult of their family" | Yes |
-| OQ-14 ★ | RSVP that can't fit in 5 moves | Previous plan + `rsvp_move_cap` conflict; family not saved |
+| OQ-14 ✅ | RSVP that can't fit in 5 moves | Previous plan + `rsvp_move_cap` conflict; family not saved |
 | OQ-15 | `weddingId` format | `w_` + 8 lowercase alphanumerics |
-| OQ-16 ★ | Guest object in request bodies | CSV column names, string values |
+| OQ-16 ✅ | Guest object in request bodies | CSV column names, string values |
 
 ---
 

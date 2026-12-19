@@ -266,6 +266,11 @@ def latest_plan(wedding_id: str) -> dict | None:
     return json.loads(items[0]["planJson"]) if items else None
 
 
+def get_plan_version(wedding_id: str, version: int) -> dict | None:
+    item = plans_table().get_item(Key={"weddingId": wedding_id, "version": version}).get("Item")
+    return json.loads(item["planJson"]) if item else None
+
+
 def require_plan(wedding_id: str) -> dict:
     plan = latest_plan(wedding_id)
     if plan is None:

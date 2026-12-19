@@ -97,7 +97,7 @@ flowchart LR
     SFN --> logs
 ```
 
-`GET /weddings/{weddingId}` is **PROPOSED** ([contract OQ-3](contract.md#9-open-questions)).
+`GET /weddings/{weddingId}` is agreed ([contract OQ-3](contract.md#9-open-questions)).
 
 | Component | Owner | Tech | Notes |
 |---|---|---|---|
