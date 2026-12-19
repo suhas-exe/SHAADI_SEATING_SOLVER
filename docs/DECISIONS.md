@@ -105,6 +105,8 @@ Short records of the decisions that shape the build. Each has a status, its cont
 - ✅ No P0 work depends on Bedrock.
 - ⚠️ If cut, the write-up mentions it as future work.
 
+**Status (Sat 19 Dec).** Built (A-13) with the regex parser only: `handlers/parse_rule.py` calls `solver.api.parse_rule_text`, so the route is free, instant and needs no model access. A Bedrock call can be added behind the same route later without changing the contract.
+
 ## ADR-009: Handlers reach the solver through one adapter (placeholder retired)
 
 **Context.** Lane A must deploy handlers on Friday morning (A-05), before lane B's `solver.api` merges at 2 PM (B-06). Mock JSON alone would prove the deploy but not the storage, versioning and Step Functions flow.

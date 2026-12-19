@@ -54,7 +54,7 @@ Rules for the session:
 | **A-10** | **Fri 9 PM** | `VITE_API_URL` in Amplify + **redeploy**; all routes live | A-08, A-09 | API-01…08, API-10 pass; Jenny's flow works live |
 | A-11 | Sat AM | `/lock`, `/seat` | A-10, B-10 | API-05, API-08 pass |
 | A-12 | Sat AM | Offline demo bundle for Jenny: create the sample wedding, solve, `GET /weddings`, explain every guest, RSVP the late family; save `{wedding, plan, rsvpPlan, explain}` as `offline_plan.json`. Regenerate with `python scripts/make_offline_bundle.py` (about 5 min against the live API) | A-10 | File handed over |
-| A-13 | Sat AM | Bedrock `/parse-rule`, **only if everything else works** (P2) | A-11 | API-09 |
+| A-13 | Sat AM | `/parse-rule`, **only if everything else works** (P2). ✅ Built regex-only (ADR-008 status) | A-11 | API-09 |
 | — | **Sat 12:00** | **Feature freeze** | | |
 | A-14 | Sat PM | README + architecture image; run the demo flow 3 times from scratch | freeze | E2E checklist ×3 |
 | A-15 | Sun | Final merge, tag `v1.0`, submit **by 18:00** | all | Form submitted |

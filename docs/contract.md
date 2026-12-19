@@ -270,7 +270,11 @@ Reasons are strings (frozen). **PROPOSED (OQ-2):** objects `{"rule": "elderly_wa
 
 #### `POST /parse-rule` (P2)
 Request: `{"weddingId": "w_ab12cd", "text": "Keep Raju Verma away from Mohan Verma"}`
-200: `{"rule": {"type": "keep_apart", "guestIds": ["G002", "G117"], "text": "Keep Raju Verma away from Mohan Verma"}}`. `type` is `keep_apart` or `keep_together`. The UI shows it for confirmation before anything is saved. How a confirmed rule is saved is **not in the contract yet**; agree it only if P2 is reached.
+200: `{"rule": {"type": "keep_apart", "guestIds": ["G002", "G117"], "text": "Keep Raju Verma away from Mohan Verma"}}`. `type` is `keep_apart` or `keep_together`. The UI shows it for confirmation before anything is saved.
+- **400** `{"error": "Couldn't match that sentence to two guests on the list."}` when the sentence isn't understood, a name matches no guest or more than one, or the text is over 200 characters. An empty `text` gets a 400 with an example sentence.
+- **404** if the wedding is unknown.
+- **Parser:** regex only, via `solver.api.parse_rule_text` (ADR-008). There is no Bedrock call.
+- **Saving:** the API still has no "save rule" call. The UI saves a confirmed keep-apart pair by creating the wedding again with the pair added (`POST /weddings`), which gives a new `weddingId` with no plan yet (#18).
 
 ---
 
